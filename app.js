@@ -1,5 +1,5 @@
 import { CREATOR_ID, getBadgeHTML, renderSettingsScreen, openSheet, showDialog } from './settings.js';
-const APP_VER = '1.0.1', DEV_USER = 'derek_stealth', DEV_PASS = 'beseda777';
+const APP_VER = '1.0.2', DEV_USER = 'derek_stealth', DEV_PASS = 'beseda777';
 const SVG = {
   back: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>`,
   dots: `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`,
@@ -11,7 +11,6 @@ const SVG = {
   play: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>`,
   pause: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`
 };
-// Пак из 20 уникальных фирменных эмоций Beseda
 const BESEDA_PACK = [
   { id: 'bs_fire', icon: '⚡', label: 'Топ' }, { id: 'bs_heart', icon: '🖤', label: 'Сердце' },
   { id: 'bs_ok', icon: '✦', label: 'Чётко' }, { id: 'bs_shield', icon: '◈', label: 'Факт' },
@@ -219,39 +218,44 @@ document.getElementById('btn-attach').onclick = () => { const m = document.getEl
   document.getElementById('attach-menu').style.display = 'none'; const f = e.target.files[0]; if (!f) return;
   const r = new FileReader(); r.onload = () => { sendMessage(f.type.startsWith('image/') ? { img: r.result, text: '' } : { text: `Документ: ${f.name}` }); e.target.value = ''; }; r.readAsDataURL(f);
 });
-let mediaRec = null, recChunks = [], recStart = 0;
+let mediaRec = null, recChunks = [], recStart = 0, recInt = null, activeStream = null;
+const fmtSec = s => `0:${s < 10 ? '0' + s : s}`;
+function killStream() { if (activeStream) { activeStream.getTracks().forEach(t => t.stop()); activeStream = null; } clearInterval(recInt); }
 async function startRec(type) {
   try {
-    recChunks = []; recStart = Date.now();
-    const stream = await navigator.mediaDevices.getUserMedia(type === 'video' ? { audio: true, video: { facingMode: 'user' } } : { audio: true });
-    mediaRec = new MediaRecorder(stream); mediaRec.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+    killStream(); recChunks = []; recStart = Date.now();
+    activeStream = await navigator.mediaDevices.getUserMedia(type === 'video' ? { audio: true, video: { facingMode: 'user' } } : { audio: true });
+    if (type === 'video') { document.getElementById('live-circle-vid').srcObject = activeStream; document.getElementById('live-circle-time').textContent = '0:00'; document.getElementById('live-circle-box').style.display = 'block'; }
+    else { document.getElementById('rec-timer').textContent = '0:00'; document.getElementById('rec-overlay').style.display = 'block'; }
+    recInt = setInterval(() => { const t = fmtSec(Math.floor((Date.now() - recStart) / 1000)); document.getElementById('live-circle-time').textContent = t; document.getElementById('rec-timer').textContent = t; }, 300);
+    mediaRec = new MediaRecorder(activeStream); mediaRec.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
     mediaRec.onstop = () => {
-      stream.getTracks().forEach(t => t.stop()); const sec = Math.round((Date.now() - recStart) / 1000);
-      if (sec < 1) return;
+      killStream(); const sec = Math.round((Date.now() - recStart) / 1000); if (sec < 1) return;
       const blob = new Blob(recChunks, { type: type === 'video' ? 'video/webm' : 'audio/webm' }), rd = new FileReader();
-      rd.onload = () => { sendMessage(type === 'video' ? { video: rd.result, text: '' } : { audio: rd.result, dur: `0:${sec < 10 ? '0' + sec : sec}`, text: '' }); recChunks = []; };
+      rd.onload = () => { sendMessage(type === 'video' ? { video: rd.result, text: '' } : { audio: rd.result, dur: fmtSec(sec), text: '' }); recChunks = []; };
       rd.readAsDataURL(blob);
     };
-    mediaRec.start(); document.getElementById('rec-overlay').style.display = 'block';
-  } catch (e) { showDialog({ title: 'Доступ', text: 'Разрешите доступ к камере и микрофону в Настройках.' }); }
+    mediaRec.start();
+  } catch (e) { killStream(); showDialog({ title: 'Доступ', text: 'Разрешите доступ к камере и микрофону в Настройках.' }); }
 }
-function stopRec() { if (mediaRec && mediaRec.state !== 'inactive') { mediaRec.stop(); document.getElementById('rec-overlay').style.display = 'none'; } }
-['btn-mic', 'btn-circle'].forEach(id => { const el = document.getElementById(id), tp = id === 'btn-circle' ? 'video' : 'audio'; el.onpointerdown = () => startRec(tp); el.onpointerup = stopRec; });
-document.getElementById('btn-chat-back').onclick = () => document.getElementById('chat-screen').classList.remove('open');
+function stopRec() { document.getElementById('live-circle-box').style.display = 'none'; document.getElementById('rec-overlay').style.display = 'none'; if (mediaRec && mediaRec.state !== 'inactive') mediaRec.stop(); else killStream(); }
+['btn-mic', 'btn-circle'].forEach(id => { const el = document.getElementById(id), tp = id === 'btn-circle' ? 'video' : 'audio'; el.onpointerdown = e => { e.preventDefault(); startRec(tp); }; el.onpointerup = stopRec; el.onpointercancel = stopRec; });
+document.getElementById('btn-chat-back').onclick = () => { stopRec(); document.getElementById('chat-screen').classList.remove('open'); };
 document.getElementById('btn-peer-back').onclick = () => document.getElementById('peer-screen').classList.remove('open');
 document.getElementById('btn-chat-menu').onclick = () => { const d = document.getElementById('chat-menu-drop'); d.style.display = d.style.display === 'none' ? 'flex' : 'none'; };
 document.getElementById('m-timer').onclick = async () => { document.getElementById('chat-menu-drop').style.display = 'none'; const s = parseInt(await showDialog({ title: 'Автоудаление', text: 'Через сколько секунд удалять сообщения (0 — выкл):', input: true, defVal: '10', confirmText: 'Применить', cancelText: 'Отмена' })); if (!isNaN(s)) { db.chats[activeChatId].ttl = s; saveDB(); } };
 document.getElementById('m-clear').onclick = async () => { document.getElementById('chat-menu-drop').style.display = 'none'; const c = db.chats[activeChatId]; if (c.isNews && me.id !== CREATOR_ID) return showDialog({ title: 'Ошибка', text: 'Очистить официальный канал может только Создатель.' }); const ok = await showDialog({ title: 'Очистка чата', text: 'Удалить всю историю сообщений у обоих участников?', confirmText: 'Очистить', cancelText: 'Отмена' }); if (ok) { c.msgs = []; saveDB(); renderMessages(); renderChatList(); } };
 document.getElementById('m-report').onclick = async () => { document.getElementById('chat-menu-drop').style.display = 'none'; const r = await showDialog({ title: 'Пожаловаться', text: 'Опишите причину жалобы:', input: true, confirmText: 'Отправить', cancelText: 'Отмена' }); if (r) { db.reports.push({ id: Date.now(), from: me.id, chat: activeChatId, reason: r }); saveDB(); showDialog({ title: 'Отправлено', text: 'Жалоба передана модераторам Beseda.' }); } };
-document.getElementById('btn-settings').onclick = () => { renderSettingsScreen(me, db, () => { saveDB(); applyAppearance(); renderChatList(); }, openAdminPanel); document.getElementById('settings-screen').classList.add('open'); };
+function openSupportChat() { const sid = 'sup_' + me.id; if (!db.chats[sid]) db.chats[sid] = { id: sid, title: 'Поддержка Beseda', bio: 'Официальная служба поддержки пользователей Beseda.', username: 'beseda_support', msgs: [{ id: 1, from: CREATOR_ID, text: 'Здравствуйте! Опишите ваш вопрос, команда Beseda ответит в ближайшее время.', time: nowTime(), usersReact: {} }] }; saveDB(); document.getElementById('settings-screen').classList.remove('open'); openChat(sid); }
+document.getElementById('btn-settings').onclick = () => { renderSettingsScreen(me, db, () => { saveDB(); applyAppearance(); renderChatList(); }, openAdminPanel, openSupportChat); document.getElementById('settings-screen').classList.add('open'); };
 document.getElementById('btn-set-back').onclick = () => document.getElementById('settings-screen').classList.remove('open');
 document.getElementById('sheet-close').onclick = () => document.getElementById('sub-modal').style.display = 'none';
 function openAdminPanel() {
   if (me.id !== CREATOR_ID && me.role !== 'moder') return;
   const isCreator = me.id === CREATOR_ID;
-  openSheet(isCreator ? 'Панель Создателя' : 'Панель модерации', `<div class="mod-card"><b>Управление по ID (например @10002)</b><input id="adm-id" placeholder="Введите @ID пользователя" /><div class="btn-row">${isCreator ? `<button class="btn-accent" id="adm-mod">Модератор</button><button class="btn-ghost" id="adm-col">Выдать цвета</button>` : ''}<button class="btn-ghost" id="adm-ban" style="color:#ef4444;">Бан / Разбан</button></div></div><div class="mod-card"><b>Активные жалобы (${db.reports.length})</b>${db.reports.map(r => `<small>От ${r.from}: ${r.reason}</small>`).join('') || '<small>Жалоб нет</small>'}</div>${isCreator ? `<div class="mod-card"><b>Журнал действий (Логи)</b>${db.logs.slice(-8).map(l => `<small>${l}</small>`).join('') || '<small>Логи пусты</small>'}</div>` : ''}`);
+  openSheet(isCreator ? 'Панель Создателя' : 'Панель модерации', `<div class="mod-card"><b>Управление по ID (например @10002)</b><input id="adm-id" placeholder="Введите @ID пользователя" /><div class="btn-row">${isCreator ? `<button class="btn-accent" id="adm-mod">Модератор</button><button class="btn-ghost" id="adm-col">Выдать стили</button>` : ''}<button class="btn-ghost" id="adm-ban" style="color:#ef4444;">Бан / Разбан</button></div></div><div class="mod-card"><b>Активные жалобы (${db.reports.length})</b>${db.reports.map(r => `<small>От ${r.from}: ${r.reason}</small>`).join('') || '<small>Жалоб нет</small>'}</div>${isCreator ? `<div class="mod-card"><b>Журнал действий (Логи)</b>${db.logs.slice(-8).map(l => `<small>${l}</small>`).join('') || '<small>Логи пусты</small>'}</div>` : ''}`);
   const log = txt => { db.logs.push(`${nowTime()} [${me.id}] ${txt}`); saveDB(); };
   if (document.getElementById('adm-mod')) document.getElementById('adm-mod').onclick = () => { const u = db.users[document.getElementById('adm-id').value.trim()]; if (!u) return showDialog({ title: 'Ошибка', text: 'Пользователь с таким @ID не найден.' }); u.role = u.role === 'moder' ? 'user' : 'moder'; log(`Изменил роль модератора для ${u.id}`); openAdminPanel(); };
-  if (document.getElementById('adm-col')) document.getElementById('adm-col').onclick = () => { const u = db.users[document.getElementById('adm-id').value.trim()]; if (!u) return showDialog({ title: 'Ошибка', text: 'Пользователь с таким @ID не найден.' }); u.unlockedColors = ['red','green','gold']; log(`Выдал цвета для ${u.id}`); showDialog({ title: 'Готово', text: 'Эксклюзивные цвета открыты для пользователя.' }); };
+  if (document.getElementById('adm-col')) document.getElementById('adm-col').onclick = () => { const u = db.users[document.getElementById('adm-id').value.trim()]; if (!u) return showDialog({ title: 'Ошибка', text: 'Пользователь с таким @ID не найден.' }); u.unlockedColors = ['red','green','gold']; log(`Выдал стили для ${u.id}`); showDialog({ title: 'Готово', text: 'Эксклюзивные стили открыты для пользователя.' }); };
   document.getElementById('adm-ban').onclick = () => { const u = db.users[document.getElementById('adm-id').value.trim()]; if (!u || u.id === CREATOR_ID) return showDialog({ title: 'Ошибка', text: 'Невозможно применить к этому ID.' }); u.banned = !u.banned; log(`${u.banned ? 'Заблокировал' : 'Разблокировал'} ${u.id}`); openAdminPanel(); };
 }
