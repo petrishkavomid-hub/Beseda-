@@ -1,11 +1,35 @@
-{
-  "name": "Beseda",
-  "short_name": "Beseda",
-  "start_url": "./index.html",
-  "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
-  "icons": [
-    { "src": "icon.jpg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any maskable" }
-  ]
+let snowCanvas = null, snowAnim = null, snowActive = false;
+export function toggleSnow(forceState) {
+  snowActive = typeof forceState === 'boolean' ? forceState : !snowActive;
+  localStorage.setItem('beseda_snow', snowActive ? '1' : '0');
+  if (!snowActive) {
+    if (snowAnim) cancelAnimationFrame(snowAnim);
+    if (snowCanvas) { snowCanvas.remove(); snowCanvas = null; }
+    return false;
+  }
+  if (snowCanvas) return true;
+  snowCanvas = document.createElement('canvas');
+  snowCanvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:90;';
+  document.body.appendChild(snowCanvas);
+  const ctx = snowCanvas.getContext('2d');
+  let w = snowCanvas.width = window.innerWidth, h = snowCanvas.height = window.innerHeight;
+  window.addEventListener('resize', () => { if (snowCanvas) { w = snowCanvas.width = window.innerWidth; h = snowCanvas.height = window.innerHeight; } });
+  const flakes = Array.from({ length: 65 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.4 + 1, d: Math.random() * 1.1 + 0.4, s: Math.random() * 0.6 - 0.3 }));
+  function draw() {
+    if (!snowCanvas) return;
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = 'rgba(255,255,255,0.82)'; ctx.beginPath();
+    for (const f of flakes) {
+      ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      f.y += f.d; f.x += f.s + Math.sin(f.y * 0.015) * 0.35;
+      if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+      if (f.x > w) f.x = 0; else if (f.x < 0) f.x = w;
+    }
+    ctx.fill();
+    snowAnim = requestAnimationFrame(draw);
+  }
+  draw();
+  return true;
+}
+export function initSnowFromStorage() {
+  if (localStorage.getItem('beseda_snow') === '1') toggleSnow(true);
 }
