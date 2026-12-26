@@ -7,8 +7,9 @@ export const BESEDA_PACK = [
   { icon: '✔', label: 'Принято' }, { icon: '✖', label: 'Нет' }, { icon: '≈', label: 'Вайб' }, { icon: '♛', label: 'Статус' }
 ];
 export function openFullMedia(type, src) {
-  const mv = document.getElementById('media-viewer'), img = document.getElementById('mv-img'), cBox = document.getElementById('mv-circle-box'), vid = document.getElementById('mv-vid');
+  const mv = document.getElementById('media-viewer'), img = document.getElementById('mv-img'), cBox = document.getElementById('mv-circle-box'), vid = document.getElementById('mv-vid'), dl = document.getElementById('mv-dl');
   img.style.display = 'none'; cBox.style.display = 'none'; vid.pause();
+  dl.href = src; dl.download = type === 'img' ? 'beseda_photo.jpg' : 'beseda_circle.webm';
   if (type === 'img') { img.src = src; img.style.display = 'block'; }
   else { vid.src = src; vid.muted = false; cBox.style.display = 'block'; vid.play(); cBox.onclick = () => { if (vid.paused) vid.play(); else vid.pause(); }; }
   mv.style.display = 'flex';
