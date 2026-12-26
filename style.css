@@ -132,3 +132,21 @@ button:active, .icon-circle:active, .chat-row:active, .set-row:active, .drawer-i
 .peer-hero-ava img { width: 100%; height: 100%; object-fit: cover; }
 .peer-actions-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .peer-act-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; color: var(--text); }
+/* Патч v1.0.4: Папки, плавающая кнопка +, редактор авы, обложка профиля, живые авы и крупный чат */
+.folder-bar { display: flex; gap: 6px; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--border); overflow-x: auto; }
+.folder-pill { padding: 6px 13px; border-radius: 16px; background: var(--card2); border: 1px solid var(--border); color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.folder-pill.active { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+.fab-btn { position: fixed; right: 18px; bottom: 72px; z-index: 22; width: 54px; height: 54px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); border: none; font-size: 28px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; }
+.msg-bubble { font-size: 16px; line-height: 1.45; padding: 11px 14px; border-radius: 18px; max-width: 82%; }
+.msg-bubble.me { border-bottom-right-radius: 5px; }
+.msg-bubble:not(.me) { border-bottom-left-radius: 5px; }
+.msg-bubble.news-post { max-width: 96%; align-self: stretch; background: var(--card); border: 1px solid var(--border); }
+.cover-banner { width: 100%; height: 135px; background: linear-gradient(135deg, #18181b, #27272a); background-size: cover; background-position: center; border-radius: 16px 16px 0 0; position: relative; }
+.cover-edit-btn { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.65); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 5px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+.profile-hero-covered { background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; text-align: center; padding-bottom: 16px; }
+.profile-hero-covered .prof-ava, .profile-hero-covered .peer-hero-ava { margin: -42px auto 8px; position: relative; z-index: 2; border: 3px solid var(--card); }
+.ava-circle video, .prof-ava video, .chat-peer-ava video, .peer-hero-ava video { width: 100%; height: 100%; object-fit: cover; }
+.crop-stage { width: 260px; height: 260px; position: relative; overflow: hidden; border-radius: 16px; background: #111; border: 1px solid var(--border); touch-action: none; }
+.crop-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 999px rgba(0,0,0,0.65); pointer-events: none; }
+@keyframes rowCascade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.chat-row { animation: rowCascade 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
