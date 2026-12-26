@@ -3,7 +3,7 @@ export async function checkAppUpdate(currentVer) {
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 2500);
-    const r = await fetch(`https://githubusercontent.com{Date.now()}`, { signal: ctrl.signal });
+    const r = await fetch('https://githubusercontent.com' + Date.now(), { signal: ctrl.signal });
     clearTimeout(timer);
     if (r.ok) {
       const d = await r.json();
@@ -16,14 +16,14 @@ export async function syncProfileCloud(me) {
   if (!me) return;
   try {
     const pub = { username: me.username, name: me.name, bio: me.bio || '', role: me.role, ava: me.ava || '', cover: me.cover || '' };
-    await fetch(`${CLOUD_URL}/user_${me.username}`, { method: 'POST', body: JSON.stringify(pub) });
+    await fetch(CLOUD_URL + '/user_' + me.username, { method: 'POST', body: JSON.stringify(pub) });
   } catch (e) {}
 }
 export async function findUserCloud(q, db, saveDB) {
   if (db.users[q]) return db.users[q];
   try {
     const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 3000);
-    const r = await fetch(`${CLOUD_URL}/user_${q}`, { signal: ctrl.signal });
+    const r = await fetch(CLOUD_URL + '/user_' + q, { signal: ctrl.signal });
     if (r.ok) {
       const u = await r.json();
       if (u && u.username) { db.users[u.username] = u; saveDB(); return u; }
@@ -33,7 +33,7 @@ export async function findUserCloud(q, db, saveDB) {
 }
 export async function pushCloudPacket(targetUn, packet) {
   try {
-    const key = `${CLOUD_URL}/inbox_${targetUn}`;
+    const key = CLOUD_URL + '/inbox_' + targetUn;
     let box = [];
     try { const r = await fetch(key); if (r.ok) box = await r.json(); } catch (e) {}
     if (!Array.isArray(box)) box = [];
@@ -44,7 +44,7 @@ export async function pushCloudPacket(targetUn, packet) {
 export async function pollCloudInbox(me, db, onNewData) {
   if (!me) return;
   try {
-    const key = `${CLOUD_URL}/inbox_${me.username}`;
+    const key = CLOUD_URL + '/inbox_' + me.username;
     const r = await fetch(key);
     if (r.ok) {
       const box = await r.json();
