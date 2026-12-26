@@ -19,7 +19,7 @@ jobs:
         run: |
           npm install
           mkdir -p www
-          cp index.html style.css settings.js app.js icon.jpg version.json www/
+          cp index.html style.css settings.js cloud.js media.js app.js icon.jpg version.json www/
       - name: Build Android APK
         run: |
           npx cap init "Beseda" "com.derekstealth.beseda" --web-dir=www
@@ -27,24 +27,22 @@ jobs:
           pip install pillow
           python3 -c '
           import os
-          from PIL import Image, ImageDraw
+          from PIL import Image
           src = Image.open("icon.jpg").convert("RGBA").resize((512, 512), Image.LANCZOS)
-          bg_col = src.getpixel((256, 60))
-          clean = Image.new("RGBA", (512, 512), bg_col)
-          mask = Image.new("L", (512, 512), 0)
-          ImageDraw.Draw(mask).ellipse((24, 24, 488, 488), fill=255)
-          clean.paste(src, (0, 0), mask)
-          clean.convert("RGB").save("www/icon.jpg", quality=95)
           fg = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-          fg.paste(clean.resize((340, 340), Image.LANCZOS), (86, 86))
+          fg.paste(src.resize((350, 350), Image.LANCZOS), (81, 81))
           for d in ["mipmap-mdpi","mipmap-hdpi","mipmap-xhdpi","mipmap-xxhdpi","mipmap-xxxhdpi"]:
               os.makedirs(f"android/app/src/main/res/{d}", exist_ok=True)
-              clean.save(f"android/app/src/main/res/{d}/ic_launcher.png")
-              clean.save(f"android/app/src/main/res/{d}/ic_launcher_round.png")
+              src.save(f"android/app/src/main/res/{d}/ic_launcher.png")
+              src.save(f"android/app/src/main/res/{d}/ic_launcher_round.png")
               fg.save(f"android/app/src/main/res/{d}/ic_launcher_foreground.png")
-          with open("android/app/src/main/res/values/ic_launcher_background.xml", "w") as f:
-              f.write(f"<?xml version=\"1.0\" encoding=\"utf-8\"?><resources><color name=\"ic_launcher_background\">#{bg_col[0]:02x}{bg_col[1]:02x}{bg_col[2]:02x}</color></resources>")
           '
+          cat << 'EOF' > android/app/src/main/res/values/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+            <color name="ic_launcher_background">#141414</color>
+          </resources>
+          EOF
           sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" /><uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /><application android:usesCleartextTraffic="true"|' android/app/src/main/AndroidManifest.xml
           cat << 'EOF' > android/app/src/main/res/values/styles.xml
           <?xml version="1.0" encoding="utf-8"?>
