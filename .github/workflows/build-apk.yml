@@ -27,24 +27,24 @@ jobs:
           pip install pillow
           python3 -c '
           import os
-          from PIL import Image
-          src = Image.open("icon.jpg").convert("RGBA")
-          full = src.resize((512, 512), Image.LANCZOS)
+          from PIL import Image, ImageDraw
+          src = Image.open("icon.jpg").convert("RGBA").resize((512, 512), Image.LANCZOS)
+          bg_col = src.getpixel((256, 60))
+          clean = Image.new("RGBA", (512, 512), bg_col)
+          mask = Image.new("L", (512, 512), 0)
+          ImageDraw.Draw(mask).ellipse((24, 24, 488, 488), fill=255)
+          clean.paste(src, (0, 0), mask)
+          clean.convert("RGB").save("www/icon.jpg", quality=95)
           fg = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-          inner = src.resize((330, 330), Image.LANCZOS)
-          fg.paste(inner, (91, 91))
+          fg.paste(clean.resize((340, 340), Image.LANCZOS), (86, 86))
           for d in ["mipmap-mdpi","mipmap-hdpi","mipmap-xhdpi","mipmap-xxhdpi","mipmap-xxxhdpi"]:
               os.makedirs(f"android/app/src/main/res/{d}", exist_ok=True)
-              full.save(f"android/app/src/main/res/{d}/ic_launcher.png")
-              full.save(f"android/app/src/main/res/{d}/ic_launcher_round.png")
+              clean.save(f"android/app/src/main/res/{d}/ic_launcher.png")
+              clean.save(f"android/app/src/main/res/{d}/ic_launcher_round.png")
               fg.save(f"android/app/src/main/res/{d}/ic_launcher_foreground.png")
+          with open("android/app/src/main/res/values/ic_launcher_background.xml", "w") as f:
+              f.write(f"<?xml version=\"1.0\" encoding=\"utf-8\"?><resources><color name=\"ic_launcher_background\">#{bg_col[0]:02x}{bg_col[1]:02x}{bg_col[2]:02x}</color></resources>")
           '
-          cat << 'EOF' > android/app/src/main/res/values/ic_launcher_background.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-            <color name="ic_launcher_background">#000000</color>
-          </resources>
-          EOF
           sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" /><uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /><application android:usesCleartextTraffic="true"|' android/app/src/main/AndroidManifest.xml
           cat << 'EOF' > android/app/src/main/res/values/styles.xml
           <?xml version="1.0" encoding="utf-8"?>
