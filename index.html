@@ -22,23 +22,24 @@
     <div id="upd-card" class="card-box" style="display:none;">
       <div class="card-head">Доступно обновление <span id="upd-ver"></span></div>
       <div class="card-txt" id="upd-notes"></div>
-      <div class="btn-row"><button id="btn-upd-now" class="btn-accent">Обновить</button><button id="btn-upd-skip" class="btn-ghost">Позже</button></div>
+      <div class="btn-row"><button id="btn-upd-now" class="btn-accent">Скачать APK</button><button id="btn-upd-skip" class="btn-ghost">Позже</button></div>
     </div>
     <div id="auth-card" class="card-box" style="display:none;">
       <div class="tab-switch"><button id="t-login" class="active">Вход</button><button id="t-reg">Регистрация</button></div>
-      <input type="text" id="in-name" placeholder="Ваше имя (отображается в чате)" maxlength="22" style="display:none;" />
-      <input type="text" id="in-user" placeholder="@юзернейм" maxlength="20" />
+      <input type="text" id="in-name" placeholder="Ваше имя (Ник в чате)" maxlength="22" style="display:none;" />
+      <input type="text" id="in-user" placeholder="Придумайте @юзернейм" maxlength="20" />
       <input type="password" id="in-pass" placeholder="Пароль" maxlength="24" />
       <div id="auth-err" class="err-txt"></div>
       <button id="btn-auth" class="btn-accent" style="width:100%;margin-top:6px;">Продолжить</button>
     </div>
   </div>
+  <div id="drawer-mask" class="drawer-mask" style="display:none;"></div>
+  <aside id="side-drawer" class="side-drawer"></aside>
   <div id="main-screen" class="app-view" style="display:none;">
     <header class="app-header">
       <div class="hdr-left">
-        <button id="btn-settings" class="icon-circle"></button>
-        <img src="icon.jpg" class="hdr-logo" />
-        <span class="hdr-title">Beseda</span>
+        <button id="btn-burger" class="icon-circle"></button>
+        <span class="hdr-title" id="main-hdr-title">Beseda</span>
       </div>
       <div class="hdr-right">
         <button id="btn-search-toggle" class="icon-circle"></button>
@@ -48,7 +49,8 @@
       <input type="text" id="search-input" placeholder="Поиск по @юзернейму..." />
       <div id="search-result"></div>
     </div>
-    <div id="chat-list" class="chat-list"></div>
+    <div id="main-tab-body" class="chat-list"></div>
+    <nav class="bottom-nav" id="bottom-nav"></nav>
   </div>
   <div id="chat-screen" class="app-view slide-view">
     <header class="app-header">
@@ -71,12 +73,15 @@
     </div>
     <div id="reply-preview" class="reply-bar" style="display:none;"><span id="reply-txt"></span><button id="reply-cancel" class="icon-circle" style="width:26px;height:26px;">✕</button></div>
     <div id="msg-area" class="msg-area"></div>
-        <div id="live-circle-box" class="live-circle-wrap" style="display:none;"><video id="live-circle-vid" autoplay muted playsinline></video><div class="live-timer" id="live-circle-time">0:00</div></div>
-    <div id="rec-overlay" class="rec-pill" style="display:none;">Запись • <b id="rec-timer">0:00</b></div>
-    
+    <div id="live-circle-box" class="live-circle-wrap" style="display:none;"><video id="live-circle-vid" autoplay muted playsinline></video><div class="live-timer" id="live-circle-time">0:00</div></div>
     <div id="attach-menu" class="dropdown-card attach-drop" style="display:none;">
       <label>Галерея (Фото / Видео)<input type="file" id="in-gallery" accept="image/*,video/*" hidden /></label>
       <label>Файл / Документ<input type="file" id="in-file" hidden /></label>
+    </div>
+    <div id="rec-bar" class="rec-bar" style="display:none;">
+      <button id="btn-rec-cancel" class="btn-ghost" style="padding:7px 12px;">Отмена</button>
+      <span class="rec-dot-txt">Запись • <b id="rec-timer">0:00</b></span>
+      <button id="btn-rec-send" class="btn-accent" style="padding:7px 14px;">Отправить ➤</button>
     </div>
     <div id="chat-footer" class="chat-footer">
       <button id="btn-attach" class="icon-circle"></button>
@@ -88,16 +93,9 @@
   </div>
   <div id="peer-screen" class="app-view slide-view">
     <header class="app-header">
-      <div class="hdr-left"><button id="btn-peer-back" class="icon-circle"></button><span class="hdr-title">Информация</span></div>
+      <div class="hdr-left"><button id="btn-peer-back" class="icon-circle"></button><span class="hdr-title">Профиль</span></div>
     </header>
     <div id="peer-profile-body" class="settings-body"></div>
-  </div>
-    <div id="settings-screen" class="app-view slide-left">
-      
-    <header class="app-header">
-      <div class="hdr-left"><button id="btn-set-back" class="icon-circle"></button><span class="hdr-title">Настройки</span></div>
-    </header>
-    <div id="settings-body" class="settings-body"></div>
   </div>
   <div id="sub-modal" class="modal-mask" style="display:none;">
     <div class="modal-sheet">
