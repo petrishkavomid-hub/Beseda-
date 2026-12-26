@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>Beseda</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="theme-dark accent-white">
+  <div id="pin-lock" class="screen-overlay" style="display:none;">
+    <img src="icon.jpg" class="pin-logo" />
+    <div class="pin-title">Введите PIN-код</div>
+    <div class="pin-dots" id="pin-dots"><span></span><span></span><span></span><span></span></div>
+    <div class="pin-pad" id="pin-pad"></div>
+  </div>
+  <div id="splash" class="screen-overlay">
+    <img src="icon.jpg" class="splash-logo" />
+    <div class="splash-title">Beseda</div>
+    <div class="splash-sub" id="splash-status">Проверка обновлений...</div>
+    <div class="loader-bar"><div class="loader-fill" id="loader-fill"></div></div>
+    <div id="upd-card" class="card-box" style="display:none;">
+      <div class="card-head">Доступно обновление <span id="upd-ver"></span></div>
+      <div class="card-txt" id="upd-notes"></div>
+      <div class="btn-row"><button id="btn-upd-now" class="btn-accent">Обновить</button><button id="btn-upd-skip" class="btn-ghost">Позже</button></div>
+    </div>
+    <div id="auth-card" class="card-box" style="display:none;">
+      <div class="tab-switch"><button id="t-login" class="active">Вход</button><button id="t-reg">Регистрация</button></div>
+      <input type="text" id="in-name" placeholder="Ваше имя (отображается в чате)" maxlength="22" style="display:none;" />
+      <input type="text" id="in-user" placeholder="@юзернейм (без @)" maxlength="18" />
+      <input type="password" id="in-pass" placeholder="Пароль" maxlength="24" />
+      <div id="auth-err" class="err-txt"></div>
+      <button id="btn-auth" class="btn-accent" style="width:100%;margin-top:6px;">Продолжить</button>
+    </div>
+  </div>
+  <div id="main-screen" class="app-view" style="display:none;">
+    <header class="app-header">
+      <div class="hdr-left"><img src="icon.jpg" class="hdr-logo" /><span class="hdr-title">Beseda</span></div>
+      <div class="hdr-right">
+        <button id="btn-search-toggle" class="icon-circle">🔍</button>
+        <button id="btn-settings" class="icon-circle">⚙</button>
+      </div>
+    </header>
+    <div id="search-bar" class="search-wrap" style="display:none;">
+      <input type="text" id="search-input" placeholder="Точный поиск по @юзернейму..." />
+      <div id="search-result"></div>
+    </div>
+    <div id="chat-list" class="chat-list"></div>
+  </div>
+  <div id="chat-screen" class="app-view slide-view">
+    <header class="app-header">
+      <div class="hdr-left">
+        <button id="btn-chat-back" class="icon-circle">←</button>
+        <div class="chat-peer-ava" id="peer-ava">B</div>
+        <div>
+          <div class="peer-name-row"><span id="peer-name">Beseda News</span><span id="peer-badge"></span></div>
+          <div class="peer-sub" id="peer-status">официальный канал</div>
+        </div>
+      </div>
+      <div class="hdr-right">
+        <button id="btn-chat-menu" class="icon-circle">⋮</button>
+      </div>
+    </header>
+    <div id="chat-menu-drop" class="dropdown-card" style="display:none;">
+      <button id="m-timer">⏱ Таймер автоудаления</button>
+      <button id="m-clear">🗑 Очистить чат у обоих</button>
+      <button id="m-report" style="color:#ef4444;">⚠ Пожаловаться</button>
+    </div>
+    <div id="msg-area" class="msg-area"></div>
+    <div id="rec-overlay" class="rec-pill" style="display:none;">🔴 Запись... Отпустите для отправки</div>
+    <div id="chat-footer" class="chat-footer">
+      <label class="icon-circle" title="Фото/Файл">📎<input type="file" id="in-file" hidden /></label>
+      <input type="text" id="in-msg" class="msg-input" placeholder="Сообщение..." />
+      <button id="btn-mic" class="icon-circle" title="Голосовое">🎤</button>
+      <button id="btn-circle" class="icon-circle" title="Видеокружок">🎥</button>
+      <button id="btn-send" class="btn-accent send-btn" style="display:none;">➤</button>
+    </div>
+  </div>
+  <div id="settings-screen" class="app-view slide-view">
+    <header class="app-header">
+      <div class="hdr-left"><button id="btn-set-back" class="icon-circle">←</button><span class="hdr-title">Настройки</span></div>
+    </header>
+    <div id="settings-body" class="settings-body"></div>
+  </div>
+  <div id="sub-modal" class="modal-mask" style="display:none;">
+    <div class="modal-sheet">
+      <div class="sheet-head"><span id="sheet-title">Раздел</span><button id="sheet-close" class="icon-circle">✕</button></div>
+      <div id="sheet-body" class="sheet-body"></div>
+    </div>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
