@@ -21,7 +21,7 @@ jobs:
         run: |
           npm install
           mkdir -p www
-          cp index.html style.css settings.js cloud.js media.js channels.js app.js icon.jpg version.json www/
+          cp index.html style.css chat-ui.css settings.js cloud.js media.js channels.js stickers.js sound.js snow.js manifest.json app.js icon.jpg version.json www/
       - name: Build Android APK
         run: |
           npx cap init "Beseda" "com.derekstealth.beseda" --web-dir=www
