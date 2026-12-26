@@ -45,11 +45,13 @@
         <button id="btn-search-toggle" class="icon-circle"></button>
       </div>
     </header>
+    <div id="folder-bar" class="folder-bar"></div>
     <div id="search-bar" class="search-wrap" style="display:none;">
-      <input type="text" id="search-input" placeholder="Поиск по @юзернейму..." />
+      <input type="text" id="search-input" placeholder="Поиск людей, каналов и ботов по @юзернейму..." />
       <div id="search-result"></div>
     </div>
     <div id="main-tab-body" class="chat-list"></div>
+    <button id="fab-create" class="fab-btn">+</button>
     <nav class="bottom-nav" id="bottom-nav"></nav>
   </div>
   <div id="chat-screen" class="app-view slide-view">
@@ -96,6 +98,12 @@
       <div class="hdr-left"><button id="btn-peer-back" class="icon-circle"></button><span class="hdr-title">Профиль</span></div>
     </header>
     <div id="peer-profile-body" class="settings-body"></div>
+  </div>
+  <div id="crop-screen" class="screen-overlay" style="display:none;z-index:55;">
+    <div style="font-size:16px;font-weight:800;margin-bottom:14px;">Редактор фото</div>
+    <div class="crop-stage" id="crop-stage"><canvas id="crop-canvas" width="260" height="260"></canvas><div class="crop-ring"></div></div>
+    <div style="width:260px;margin:14px 0;"><input type="range" id="crop-zoom" min="1" max="3" step="0.05" value="1" style="width:100%;" /></div>
+    <div class="btn-row" style="width:260px;"><button id="crop-cancel" class="btn-ghost">Отмена</button><button id="crop-rot" class="btn-ghost">↻ 90°</button><button id="crop-save" class="btn-accent">Готово ✓</button></div>
   </div>
   <div id="sub-modal" class="modal-mask" style="display:none;">
     <div class="modal-sheet">
