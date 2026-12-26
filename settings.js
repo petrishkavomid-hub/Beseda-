@@ -8,7 +8,6 @@ export const ICONS = {
   slid: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>',
   info: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
   help: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>',
-  bot: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 2v6M8 14h.01M16 14h.01"/></svg>',
   out: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
   smLock: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>'
 };
@@ -16,16 +15,19 @@ export function renderAvaMedia(u, fallback = 'B') {
   if (!u) return fallback;
   if (u.avaVideo) return '<video autoplay loop muted playsinline src="' + u.avaVideo + '"></video>';
   if (u.ava) return '<img src="' + u.ava + '"/>';
-  return (u.name || fallback)[0].toUpperCase();
+  return (u.name || u.title || fallback)[0].toUpperCase();
 }
-export function openPhotoCropper(file) {
+export function openPhotoCropper(file, wide = false) {
   return new Promise(resolve => {
-    const scr = document.getElementById('crop-screen'), cv = document.getElementById('crop-canvas'), ctx = cv.getContext('2d');
+    const scr = document.getElementById('crop-screen'), cv = document.getElementById('crop-canvas'), stg = document.getElementById('crop-stage'), rng = document.getElementById('crop-ring'), ctx = cv.getContext('2d');
     const zm = document.getElementById('crop-zoom'), img = new Image();
+    cv.width = wide ? 310 : 260; cv.height = wide ? 120 : 260;
+    stg.className = 'crop-stage' + (wide ? ' wide' : ''); rng.className = 'crop-ring' + (wide ? ' wide' : '');
+    document.getElementById('crop-title').textContent = wide ? 'Редактор обложки' : 'Редактор аватарки';
     let scale = 1, rot = 0, ox = 0, oy = 0, drag = false, sx = 0, sy = 0;
     const draw = () => {
-      ctx.clearRect(0, 0, 260, 260); ctx.save(); ctx.translate(130 + ox, 130 + oy); ctx.rotate(rot * Math.PI / 180);
-      const r = Math.max(260 / img.width, 260 / img.height) * scale;
+      ctx.clearRect(0, 0, cv.width, cv.height); ctx.save(); ctx.translate(cv.width / 2 + ox, cv.height / 2 + oy); ctx.rotate(rot * Math.PI / 180);
+      const r = Math.max(cv.width / img.width, cv.height / img.height) * scale;
       ctx.drawImage(img, -img.width * r / 2, -img.height * r / 2, img.width * r, img.height * r); ctx.restore();
     };
     img.onload = () => { zm.value = '1'; scr.style.display = 'flex'; draw(); };
@@ -36,20 +38,30 @@ export function openPhotoCropper(file) {
     cv.onpointerup = () => drag = false;
     document.getElementById('crop-rot').onclick = () => { rot = (rot + 90) % 360; draw(); };
     document.getElementById('crop-cancel').onclick = () => { scr.style.display = 'none'; resolve(null); };
-    document.getElementById('crop-save').onclick = () => { scr.style.display = 'none'; resolve(cv.toDataURL('image/jpeg', 0.86)); };
+    document.getElementById('crop-save').onclick = () => { scr.style.display = 'none'; resolve(cv.toDataURL('image/jpeg', 0.88)); };
   });
 }
-export async function pickAvatarMedia(me, onDone) {
+
+export async function pickAvatarMedia(targetObj, onDone) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,video/*';
   inp.onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     if (f.type.startsWith('video/')) {
       if (f.size > 4500000) return showDialog({ title: 'Видео слишком большое', text: 'Выберите короткое видео до 5 секунд.' });
-      const rd = new FileReader(); rd.onload = () => { me.avaVideo = rd.result; me.ava = ''; onDone(); }; rd.readAsDataURL(f);
+      const rd = new FileReader(); rd.onload = () => { targetObj.avaVideo = rd.result; targetObj.ava = ''; onDone(); }; rd.readAsDataURL(f);
     } else {
-      const cropped = await openPhotoCropper(f);
-      if (cropped) { me.ava = cropped; me.avaVideo = ''; onDone(); }
+      const cropped = await openPhotoCropper(f, false);
+      if (cropped) { targetObj.ava = cropped; targetObj.avaVideo = ''; onDone(); }
     }
+  };
+  inp.click();
+}
+export function pickCoverImage(targetObj, onDone) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const cropped = await openPhotoCropper(f, true);
+    if (cropped) { targetObj.cover = cropped; onDone(); }
   };
   inp.click();
 }
@@ -68,7 +80,6 @@ export function getBadgeHTML(user) {
   if (!user) return '';
   if (user.username === CREATOR_USER || user.role === 'creator') return '<span class="creator-badge"><img src="icon.jpg" class="creator-3d-icon" />Создатель</span>';
   if (user.role === 'moder') return '<span class="moder-badge">' + ICONS.shield + ' Модератор</span>';
-  if (user.isBot) return '<span class="moder-badge">БОТ</span>';
   return '';
 }
 export function openSheet(title, html) {
@@ -76,16 +87,8 @@ export function openSheet(title, html) {
   document.getElementById('sheet-body').innerHTML = html;
   document.getElementById('sub-modal').style.display = 'flex';
 }
-export function pickCoverImage(me, onDone) {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-  inp.onchange = e => {
-    const f = e.target.files[0]; if (!f) return;
-    const rd = new FileReader(); rd.onload = () => { me.cover = rd.result; onDone(); }; rd.readAsDataURL(f);
-  };
-  inp.click();
-}
 export function renderProfileTab(container, me, onSave, onGoSettings) {
-  const covStyle = me.cover ? 'background-image:url(\'' + me.cover + '\')' : 'background:linear-gradient(135deg,#18181b,#3f0d12)';
+  const covStyle = me.cover ? 'background-image:url(\'' + me.cover + '\')' : 'background:linear-gradient(135deg,#09090b,#27090c)';
   container.innerHTML = '<div class="settings-body"><div class="profile-hero-covered"><div class="cover-banner" style="' + covStyle + '"><button class="cover-edit-btn" id="prof-cov-btn">Обложка</button></div><div class="prof-ava" id="prof-ava-tap">' + renderAvaMedia(me) + '</div><div style="font-size:20px;font-weight:800;cursor:pointer;" id="prof-name-tap">' + me.name + getBadgeHTML(me) + '</div><div style="font-size:12px;color:var(--muted);margin-top:3px;">@' + me.username + ' • в сети</div></div><div class="peer-actions-grid" style="grid-template-columns:repeat(3,1fr);"><button class="peer-act-card" id="prof-ava-btn">' + ICONS.user + '<span>Фото / Видео</span></button><button class="peer-act-card" id="prof-edit-btn">' + ICONS.edit + '<span>Изменить</span></button><button class="peer-act-card" id="prof-set-btn">' + ICONS.slid + '<span>Настройки</span></button></div><div class="set-group"><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>О себе</small><span>' + (me.bio || 'Нажмите «Изменить», чтобы рассказать о себе') + '</span></div><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>Имя пользователя</small><span>@' + me.username + '</span></div></div></div>';
   const refresh = () => { onSave(); renderProfileTab(container, me, onSave, onGoSettings); };
   document.getElementById('prof-cov-btn').onclick = () => pickCoverImage(me, refresh);
@@ -100,11 +103,13 @@ export function renderProfileTab(container, me, onSave, onGoSettings) {
   };
   document.getElementById('prof-set-btn').onclick = onGoSettings;
 }
-export function renderSettingsTab(container, me, db, onSave, onOpenAdmin, onOpenBots, onOpenSupport) {
+export function renderSettingsTab(container, me, db, onSave, onOpenAdmin, onOpenSupport) {
   const isCreator = me.username === CREATOR_USER || me.role === 'creator', isModer = me.role === 'moder';
+  const admCnt = ((db.tickets || []).filter(t => !t.closed).length) + ((db.reports || []).length);
+  const badgeStr = admCnt > 0 ? '<span class="count-pill">' + admCnt + '</span>' : '›';
   const row = (id, ic, title, sub, right = '›') => '<div class="set-row" id="' + id + '"><div class="set-row-left"><div class="set-row-icon">' + ic + '</div><div class="set-row-text"><b>' + title + '</b><span>' + sub + '</span></div></div><small>' + right + '</small></div>';
   container.innerHTML = '<div class="settings-body">' +
-    ((isCreator || isModer) ? '<div class="set-group">' + row('open-admin-row', ICONS.shield, isCreator ? 'Панель Создателя' : 'Панель модерации', 'Тикеты поддержки, жалобы, назначение модеров') + '</div>' : '') +
+    ((isCreator || isModer) ? '<div class="set-group">' + row('open-admin-row', ICONS.shield, isCreator ? 'Панель Создателя' : 'Панель модерации', 'Тикеты поддержки, жалобы, назначение модеров', badgeStr) + '</div>' : '') +
     '<div class="set-group">' +
       row('edit-name-row', ICONS.user, 'Имя аккаунта', me.name) +
       row('edit-bio-row', ICONS.edit, 'О себе', me.bio || 'Добавить информацию') +
@@ -116,16 +121,15 @@ export function renderSettingsTab(container, me, db, onSave, onOpenAdmin, onOpen
       '<div class="wall-grid" id="wall-grid"></div>' +
     '</div>' +
     '<div class="set-group">' +
-      row('open-bots-row', ICONS.bot, 'Мои боты (BotFather)', 'Создание и настройка своих ботов') +
       row('set-pin-row', ICONS.lock, 'Код-пароль (PIN)', me.pin ? 'Защита активна' : 'Выключен') +
       row('set-perms-row', ICONS.slid, 'Разрешения и память', 'Камера, микрофон, буфер доставки') +
       row('set-support-row', ICONS.help, 'Задать вопрос', 'Написать в техподдержку Beseda') +
-      row('set-about-row', ICONS.info, 'О приложении Beseda', 'Версия 1.0.4') +
+      row('set-about-row', ICONS.info, 'О приложении Beseda', 'Версия 1.0.5') +
       row('logout-row', ICONS.out, 'Выйти из аккаунта', '@' + me.username, '') +
     '</div></div>';
   const styles = [{ id: 'white', name: 'Монохром', free: true }, { id: 'red', name: 'Рубин', free: false }, { id: 'green', name: 'Изумруд', free: false }, { id: 'gold', name: 'Янтарь', free: false }];
   const walls = [{ id: 'none', css: '#000000' }, { id: 'grad1', css: 'linear-gradient(160deg,#09090b,#1c1917)' }, { id: 'grad2', css: 'linear-gradient(160deg,#090d16,#172554)' }, { id: 'grad3', css: 'linear-gradient(160deg,#180909,#450a0a)' }];
-  const refresh = () => { onSave(); renderSettingsTab(container, me, db, onSave, onOpenAdmin, onOpenBots, onOpenSupport); };
+  const refresh = () => { onSave(); renderSettingsTab(container, me, db, onSave, onOpenAdmin, onOpenSupport); };
   const cWrap = document.getElementById('color-dots');
   styles.forEach(c => {
     const unlocked = c.free || isCreator || (me.unlockedColors || []).includes(c.id);
@@ -150,26 +154,9 @@ export function renderSettingsTab(container, me, db, onSave, onOpenAdmin, onOpen
   };
   document.getElementById('set-perms-row').onclick = () => openSheet('Разрешения и память', '<div class="mod-card"><b>Камера и Микрофон</b><small>Используются строго во время записи и отключаются сразу после.</small></div><div class="mod-card"><b>Нулевой след (Zero-Trace)</b><small>Кружки и медиа передаются напрямую или стираются с буфера доставки в ту же миллисекунду после получения.</small></div>');
   document.getElementById('set-support-row').onclick = onOpenSupport;
-  document.getElementById('open-bots-row').onclick = onOpenBots;
   document.getElementById('set-about-row').onclick = () => openSheet('О приложении Beseda', '<div class="about-p"><b>Beseda (Беседа)</b> — современный Android-мессенджер, созданный для быстрого, удобного и приватного общения.</div>');
   document.getElementById('logout-row').onclick = () => { localStorage.removeItem('beseda_session'); location.reload(); };
   if (document.getElementById('open-admin-row')) document.getElementById('open-admin-row').onclick = onOpenAdmin;
-}
-export function openBotBuilder(me, db, onSave, onOpenChat) {
-  const myBots = Object.values(db.users).filter(u => u.isBot && u.owner === me.username);
-  const listHTML = myBots.map(b => '<div class="mod-card" style="flex-direction:row;justify-content:space-between;align-items:center;"><div><b>' + b.name + '</b><br/><small>@' + b.username + '</small></div><button class="btn-ghost" data-bot="' + b.username + '" style="padding:6px 10px;">Открыть</button></div>').join('') || '<small style="color:var(--muted);">У вас пока нет созданных ботов</small>';
-  openSheet('Мои боты (BotFather)', '<div class="mod-card"><b>Создать нового бота</b><input id="bot-name" placeholder="Имя бота" /><input id="bot-user" placeholder="Юзернейм бота (на конце _bot)" /><input id="bot-welcome" placeholder="Приветствие на /start" /><button class="btn-accent" id="btn-create-bot">Создать бота</button></div><div style="font-weight:700;margin-top:4px;">Ваши боты (' + myBots.length + ')</div>' + listHTML);
-  document.querySelectorAll('[data-bot]').forEach(b => b.onclick = () => { document.getElementById('sub-modal').style.display = 'none'; onOpenChat(b.dataset.bot); });
-  document.getElementById('btn-create-bot').onclick = async () => {
-    const name = document.getElementById('bot-name').value.trim();
-    let uname = document.getElementById('bot-user').value.trim().toLowerCase().replace(/^@+/, '');
-    const welcome = document.getElementById('bot-welcome').value.trim() || 'Привет! Я автоматический бот в Beseda.';
-    if (name.length < 2 || uname.length < 4) return showDialog({ title: 'Ошибка', text: 'Введите имя и @юзернейм бота.' });
-    if (!uname.endsWith('_bot')) uname += '_bot';
-    if (db.users[uname]) return showDialog({ title: 'Занято', text: 'Этот @юзернейм бота уже существует.' });
-    db.users[uname] = { username: uname, name, isBot: true, owner: me.username, bio: 'Автоматический бот Beseda', welcome };
-    onSave(); openBotBuilder(me, db, onSave, onOpenChat);
-  };
 }
 export function openAdminPanel(me, db, onSave, nowTime, onReplyTicket) {
   if (me.username !== CREATOR_USER && me.role !== 'moder') return;
