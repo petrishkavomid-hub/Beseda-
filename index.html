@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.jpg" />
   <title>Beseda</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -27,7 +31,7 @@
     <div id="auth-card" class="card-box" style="display:none;">
       <div class="tab-switch"><button id="t-login" class="active">Вход</button><button id="t-reg">Регистрация</button></div>
       <input type="text" id="in-name" placeholder="Ваше имя (Ник в чате)" maxlength="22" style="display:none;" />
-      <input type="text" id="in-user" placeholder="Придумайте @юзернейм" maxlength="20" />
+      <input type="text" id="in-user" placeholder="Ваш @юзернейм" maxlength="20" />
       <input type="password" id="in-pass" placeholder="Пароль" maxlength="24" />
       <div id="auth-err" class="err-txt"></div>
       <button id="btn-auth" class="btn-accent" style="width:100%;margin-top:6px;">Продолжить</button>
@@ -47,7 +51,7 @@
     </header>
     <div id="folder-bar" class="folder-bar"></div>
     <div id="search-bar" class="search-wrap" style="display:none;">
-      <input type="text" id="search-input" placeholder="Поиск людей, каналов и ботов по @юзернейму..." />
+      <input type="text" id="search-input" placeholder="Поиск по @юзернейму или код SNOW..." />
       <div id="search-result"></div>
     </div>
     <div id="main-tab-body" class="chat-list"></div>
@@ -82,6 +86,12 @@
       <label>Галерея (Фото / Видео)<input type="file" id="in-gallery" accept="image/*,video/*" hidden /></label>
       <label>Файл / Документ<input type="file" id="in-file" hidden /></label>
     </div>
+    <div id="draft-media-bar" class="draft-media-bar" style="display:none;">
+      <img id="draft-img-prev" />
+      <span style="flex:1;font-size:12px;color:var(--muted);">Фото прикреплено. Добавьте подпись и нажмите ➤</span>
+      <button id="draft-img-cancel" class="icon-circle" style="width:28px;height:28px;">✕</button>
+    </div>
+    <div id="sticker-panel" class="sticker-panel" style="display:none;"></div>
     <div id="rec-bar" class="rec-bar" style="display:none;">
       <button id="btn-rec-cancel" class="btn-ghost" style="padding:7px 12px;">Отмена</button>
       <span class="rec-dot-txt">Запись • <b id="rec-timer">0:00</b></span>
@@ -93,6 +103,7 @@
     </div>
     <div id="chat-footer" class="chat-footer">
       <button id="btn-attach" class="icon-circle"></button>
+      <button id="btn-sticker" class="icon-circle">☺</button>
       <input type="text" id="in-msg" class="msg-input" placeholder="Сообщение..." />
       <button id="btn-mic" class="icon-circle"></button>
       <button id="btn-circle" class="icon-circle"></button>
@@ -113,6 +124,7 @@
   </div>
   <div id="media-viewer" class="media-viewer" style="display:none;">
     <button id="mv-close" class="icon-circle mv-close">✕</button>
+    <a id="mv-dl" class="btn-accent mv-dl" download="beseda_media">Скачать ↓</a>
     <img id="mv-img" style="display:none;" />
     <div id="mv-circle-box" class="mv-circle" style="display:none;"><video id="mv-vid" autoplay loop playsinline></video></div>
   </div>
