@@ -69,9 +69,11 @@
       </div>
     </header>
     <div id="chat-menu-drop" class="dropdown-card" style="display:none;">
+      <button id="m-pin">Закрепить чат</button>
       <button id="m-timer">Таймер автоудаления</button>
       <button id="m-clear">Очистить чат у обоих</button>
-      <button id="m-report" style="color:#ef4444;">Пожаловаться</button>
+      <button id="m-report" style="color:#f59e0b;">Пожаловаться</button>
+      <button id="m-block" style="color:#ef4444;">Заблокировать</button>
     </div>
     <div id="reply-preview" class="reply-bar" style="display:none;"><span id="reply-txt"></span><button id="reply-cancel" class="icon-circle" style="width:26px;height:26px;">✕</button></div>
     <div id="msg-area" class="msg-area"></div>
@@ -84,6 +86,10 @@
       <button id="btn-rec-cancel" class="btn-ghost" style="padding:7px 12px;">Отмена</button>
       <span class="rec-dot-txt">Запись • <b id="rec-timer">0:00</b></span>
       <button id="btn-rec-send" class="btn-accent" style="padding:7px 14px;">Отправить ➤</button>
+    </div>
+    <div id="blocked-bar" class="blocked-bar" style="display:none;">
+      <span id="blocked-txt">Пользователь заблокирован</span>
+      <button id="btn-unblock" class="btn-ghost" style="padding:5px 10px;font-size:12px;">Разблокировать</button>
     </div>
     <div id="chat-footer" class="chat-footer">
       <button id="btn-attach" class="icon-circle"></button>
@@ -100,10 +106,15 @@
     <div id="peer-profile-body" class="settings-body"></div>
   </div>
   <div id="crop-screen" class="screen-overlay" style="display:none;z-index:55;">
-    <div style="font-size:16px;font-weight:800;margin-bottom:14px;">Редактор фото</div>
-    <div class="crop-stage" id="crop-stage"><canvas id="crop-canvas" width="260" height="260"></canvas><div class="crop-ring"></div></div>
+    <div style="font-size:16px;font-weight:800;margin-bottom:14px;" id="crop-title">Редактор фото</div>
+    <div class="crop-stage" id="crop-stage"><canvas id="crop-canvas" width="260" height="260"></canvas><div class="crop-ring" id="crop-ring"></div></div>
     <div style="width:260px;margin:14px 0;"><input type="range" id="crop-zoom" min="1" max="3" step="0.05" value="1" style="width:100%;" /></div>
     <div class="btn-row" style="width:260px;"><button id="crop-cancel" class="btn-ghost">Отмена</button><button id="crop-rot" class="btn-ghost">↻ 90°</button><button id="crop-save" class="btn-accent">Готово ✓</button></div>
+  </div>
+  <div id="media-viewer" class="media-viewer" style="display:none;">
+    <button id="mv-close" class="icon-circle mv-close">✕</button>
+    <img id="mv-img" style="display:none;" />
+    <div id="mv-circle-box" class="mv-circle" style="display:none;"><video id="mv-vid" autoplay loop playsinline></video></div>
   </div>
   <div id="sub-modal" class="modal-mask" style="display:none;">
     <div class="modal-sheet">
