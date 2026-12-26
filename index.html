@@ -27,7 +27,7 @@
     <div id="auth-card" class="card-box" style="display:none;">
       <div class="tab-switch"><button id="t-login" class="active">Вход</button><button id="t-reg">Регистрация</button></div>
       <input type="text" id="in-name" placeholder="Ваше имя (отображается в чате)" maxlength="22" style="display:none;" />
-      <input type="text" id="in-user" placeholder="@юзернейм (без @)" maxlength="18" />
+      <input type="text" id="in-user" placeholder="@юзернейм" maxlength="20" />
       <input type="password" id="in-pass" placeholder="Пароль" maxlength="24" />
       <div id="auth-err" class="err-txt"></div>
       <button id="btn-auth" class="btn-accent" style="width:100%;margin-top:6px;">Продолжить</button>
@@ -35,22 +35,25 @@
   </div>
   <div id="main-screen" class="app-view" style="display:none;">
     <header class="app-header">
-      <div class="hdr-left"><img src="icon.jpg" class="hdr-logo" /><span class="hdr-title">Beseda</span></div>
+      <div class="hdr-left">
+        <button id="btn-settings" class="icon-circle"></button>
+        <img src="icon.jpg" class="hdr-logo" />
+        <span class="hdr-title">Beseda</span>
+      </div>
       <div class="hdr-right">
-        <button id="btn-search-toggle" class="icon-circle">🔍</button>
-        <button id="btn-settings" class="icon-circle">⚙</button>
+        <button id="btn-search-toggle" class="icon-circle"></button>
       </div>
     </header>
     <div id="search-bar" class="search-wrap" style="display:none;">
-      <input type="text" id="search-input" placeholder="Точный поиск по @юзернейму..." />
+      <input type="text" id="search-input" placeholder="Поиск по @юзернейму..." />
       <div id="search-result"></div>
     </div>
     <div id="chat-list" class="chat-list"></div>
   </div>
   <div id="chat-screen" class="app-view slide-view">
     <header class="app-header">
-      <div class="hdr-left">
-        <button id="btn-chat-back" class="icon-circle">←</button>
+      <div class="hdr-left" id="chat-header-profile" style="flex:1;cursor:pointer;">
+        <button id="btn-chat-back" class="icon-circle"></button>
         <div class="chat-peer-ava" id="peer-ava">B</div>
         <div>
           <div class="peer-name-row"><span id="peer-name">Beseda News</span><span id="peer-badge"></span></div>
@@ -58,27 +61,38 @@
         </div>
       </div>
       <div class="hdr-right">
-        <button id="btn-chat-menu" class="icon-circle">⋮</button>
+        <button id="btn-chat-menu" class="icon-circle"></button>
       </div>
     </header>
     <div id="chat-menu-drop" class="dropdown-card" style="display:none;">
-      <button id="m-timer">⏱ Таймер автоудаления</button>
-      <button id="m-clear">🗑 Очистить чат у обоих</button>
-      <button id="m-report" style="color:#ef4444;">⚠ Пожаловаться</button>
+      <button id="m-timer">Таймер автоудаления</button>
+      <button id="m-clear">Очистить чат у обоих</button>
+      <button id="m-report" style="color:#ef4444;">Пожаловаться</button>
     </div>
+    <div id="reply-preview" class="reply-bar" style="display:none;"><span id="reply-txt"></span><button id="reply-cancel" class="icon-circle" style="width:26px;height:26px;">✕</button></div>
     <div id="msg-area" class="msg-area"></div>
-    <div id="rec-overlay" class="rec-pill" style="display:none;">🔴 Запись... Отпустите для отправки</div>
+    <div id="rec-overlay" class="rec-pill" style="display:none;">Запись... Отпустите для отправки</div>
+    <div id="attach-menu" class="dropdown-card attach-drop" style="display:none;">
+      <label>Галерея (Фото / Видео)<input type="file" id="in-gallery" accept="image/*,video/*" hidden /></label>
+      <label>Файл / Документ<input type="file" id="in-file" hidden /></label>
+    </div>
     <div id="chat-footer" class="chat-footer">
-      <label class="icon-circle" title="Фото/Файл">📎<input type="file" id="in-file" hidden /></label>
+      <button id="btn-attach" class="icon-circle"></button>
       <input type="text" id="in-msg" class="msg-input" placeholder="Сообщение..." />
-      <button id="btn-mic" class="icon-circle" title="Голосовое">🎤</button>
-      <button id="btn-circle" class="icon-circle" title="Видеокружок">🎥</button>
+      <button id="btn-mic" class="icon-circle"></button>
+      <button id="btn-circle" class="icon-circle"></button>
       <button id="btn-send" class="btn-accent send-btn" style="display:none;">➤</button>
     </div>
   </div>
+  <div id="peer-screen" class="app-view slide-view">
+    <header class="app-header">
+      <div class="hdr-left"><button id="btn-peer-back" class="icon-circle"></button><span class="hdr-title">Информация</span></div>
+    </header>
+    <div id="peer-profile-body" class="settings-body"></div>
+  </div>
   <div id="settings-screen" class="app-view slide-view">
     <header class="app-header">
-      <div class="hdr-left"><button id="btn-set-back" class="icon-circle">←</button><span class="hdr-title">Настройки</span></div>
+      <div class="hdr-left"><button id="btn-set-back" class="icon-circle"></button><span class="hdr-title">Настройки</span></div>
     </header>
     <div id="settings-body" class="settings-body"></div>
   </div>
@@ -86,6 +100,14 @@
     <div class="modal-sheet">
       <div class="sheet-head"><span id="sheet-title">Раздел</span><button id="sheet-close" class="icon-circle">✕</button></div>
       <div id="sheet-body" class="sheet-body"></div>
+    </div>
+  </div>
+  <div id="dialog-mask" class="dialog-mask" style="display:none;">
+    <div class="dialog-card">
+      <div class="card-head" id="dlg-title">Уведомление</div>
+      <div class="card-txt" id="dlg-text"></div>
+      <input type="text" id="dlg-input" style="display:none;" />
+      <div class="btn-row" id="dlg-btns"></div>
     </div>
   </div>
   <script type="module" src="app.js"></script>
