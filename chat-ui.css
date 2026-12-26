@@ -1,0 +1,29 @@
+@keyframes spin3d { 0% { transform: perspective(160px) rotateY(0deg); } 100% { transform: perspective(160px) rotateY(360deg); } }
+@keyframes stkBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+@keyframes stkWave { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(12deg); } }
+@keyframes stkShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@keyframes stkFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes stkPop { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.18) rotate(-6deg); } }
+.stk-beat { animation: stkBeat 1.2s ease-in-out infinite; }
+.stk-wave { animation: stkWave 1s ease-in-out infinite; }
+.stk-shake { animation: stkShake 0.6s ease-in-out infinite; }
+.stk-float { animation: stkFloat 1.6s ease-in-out infinite; }
+.stk-pop { animation: stkPop 1.3s ease-in-out infinite; }
+.creator-badge { padding: 2px 6px !important; font-size: 9px !important; margin-left: 8px !important; animation: none !important; box-shadow: 0 0 12px rgba(220,38,38,0.65); }
+.creator-3d-icon { animation: spin3d 3.2s linear infinite !important; }
+.msg-bubble.circle-msg { background: transparent !important; border: none !important; padding: 2px !important; box-shadow: none !important; }
+.video-circle-wrap { width: 175px !important; height: 175px !important; border-radius: 50%; overflow: hidden; border: 2px solid var(--accent); box-shadow: 0 0 18px var(--glow); }
+.msg-img { max-width: 220px !important; max-height: 230px !important; width: auto; height: auto; object-fit: cover; border-radius: 12px; }
+.dl-chip { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; padding: 3px 9px; border-radius: 9px; background: rgba(128,128,128,0.22); color: inherit; text-decoration: none; font-size: 10px; font-weight: 800; }
+.draft-media-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #070709; border-top: 1px solid var(--border); }
+.draft-media-bar img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
+.sticker-panel { max-height: 220px; overflow-y: auto; background: #050507; border-top: 1px solid var(--border); padding: 10px; }
+.sticker-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stk-cell { background: var(--card2); border: 1px solid var(--border); border-radius: 14px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); }
+.stk-ico { font-size: 26px; line-height: 1.1; }
+.stk-cell span { font-size: 10px; font-weight: 700; color: var(--muted); }
+.msg-sticker { background: transparent !important; border: none !important; box-shadow: none !important; padding: 4px 6px !important; text-align: center; }
+.msg-sticker .stk-ico { font-size: 56px; }
+.msg-sticker .stk-lbl { font-size: 11px; font-weight: 800; color: var(--muted); margin-top: 2px; }
+.mv-dl { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 66; text-decoration: none; }
+.settings-body { justify-content: flex-start !important; align-items: stretch !important; }
