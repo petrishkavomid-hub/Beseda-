@@ -1,7 +1,8 @@
-import { CREATOR_USER, ICONS, getBadgeHTML, renderAvaMedia, pickAvatarMedia, renderProfileTab, renderSettingsTab, openBotBuilder, openAdminPanel, openSheet, showDialog } from './settings.js';
+import { CREATOR_USER, ICONS, getBadgeHTML, renderAvaMedia, pickAvatarMedia, renderProfileTab, renderSettingsTab, openAdminPanel, openSheet, showDialog } from './settings.js';
 import { checkAppUpdate, syncProfileCloud, findUserCloud, pushCloudPacket, pollCloudInbox } from './cloud.js';
-import { openMessageActions, startMediaRecord, finishMediaRecord } from './media.js';
-const APP_VER = '1.0.4', DEV_PASS = 'beseda777';
+import { openFullMedia, openMessageActions, startMediaRecord, finishMediaRecord } from './media.js';
+import { openCreateMenu, openChannelOrGroupProfile } from './channels.js';
+const APP_VER = '1.0.5', DEV_PASS = 'beseda777';
 const SVG = {
   burger: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="15" y2="17"/></svg>',
   back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
@@ -21,14 +22,14 @@ document.getElementById('btn-search-toggle').innerHTML = SVG.search;
 document.getElementById('btn-attach').innerHTML = SVG.clip;
 document.getElementById('btn-mic').innerHTML = SVG.mic;
 document.getElementById('btn-circle').innerHTML = SVG.cam;
-let db = JSON.parse(localStorage.getItem('beseda_db') || '{"users":{},"chats":{},"logs":[],"reports":[],"tickets":[]}');
-if (!db.tickets) db.tickets = [];
+let db = JSON.parse(localStorage.getItem('beseda_db') || '{"users":{},"chats":{},"logs":[],"reports":[],"tickets":[],"blocked":[]}');
+if (!db.tickets) db.tickets = []; if (!db.blocked) db.blocked = [];
 let savedAccounts = JSON.parse(localStorage.getItem('beseda_accs') || '[]');
 let me = null, activeChatId = null, authMode = 'login', replyTo = null, activeNav = 'chats', activeFolder = 'all', drawerAccOpen = false;
 const nowTime = () => new Date().toTimeString().slice(0, 5);
 if (!db.chats['news']) db.chats['news'] = { id: 'news', title: 'Beseda News', bio: 'Официальный канал новостей, обновлений и правил мессенджера Beseda.', username: 'beseda_news', isNews: true, type: 'channel', msgs: [{ id: 1, from: CREATOR_USER, text: 'Добро пожаловать в Beseda! Официальный канал новостей и обновлений.', time: nowTime(), usersReact: {} }] };
 function saveDB() { localStorage.setItem('beseda_db', JSON.stringify(db)); syncProfileCloud(me); }
-setInterval(() => pollCloudInbox(me, db, () => { localStorage.setItem('beseda_db', JSON.stringify(db)); renderChatList(); if (activeChatId) renderMessages(); }), 2500);
+setInterval(() => pollCloudInbox(me, db, activeChatId, () => { localStorage.setItem('beseda_db', JSON.stringify(db)); renderChatList(); if (activeChatId) renderMessages(); }), 2500);
 async function boot() {
   const fill = document.getElementById('loader-fill'), st = document.getElementById('splash-status');
   fill.style.width = '55%';
@@ -94,11 +95,18 @@ document.getElementById('btn-auth').onclick = async () => {
   localStorage.setItem('beseda_session', uname); openMain();
 };
 function applyAppearance() { document.body.className = (me.theme === 'light' ? 'theme-light' : 'theme-dark') + ' accent-' + (me.accent || 'white'); }
-function openMain() { applyAppearance(); document.getElementById('splash').style.display = 'none'; document.getElementById('main-screen').style.display = 'flex'; renderFolders(); renderBottomNav(); switchNav('chats'); syncProfileCloud(me); }
+function openMain() {
+  applyAppearance(); document.getElementById('splash').style.display = 'none'; document.getElementById('main-screen').style.display = 'flex';
+  try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+  renderFolders(); renderBottomNav(); switchNav('chats'); syncProfileCloud(me);
+}
 function openDrawer() {
   const dr = document.getElementById('side-drawer'), isCreator = me.username === CREATOR_USER || me.role === 'creator', isModer = me.role === 'moder';
+  const admCnt = ((db.tickets || []).filter(t => !t.closed).length) + ((db.reports || []).length);
+  const admBadge = admCnt > 0 ? '<span class="count-pill">' + admCnt + '</span>' : '';
+  const covBg = me.cover ? 'background-image:url(\'' + me.cover + '\')' : 'background:linear-gradient(135deg,#09090b,#27090c)';
   const accsHTML = savedAccounts.map(un => { const u = db.users[un]; return u ? '<div class="drawer-item" style="padding:8px 10px;border:none;" data-sw="' + un + '"><div class="ava-circle" style="width:32px;height:32px;font-size:13px;">' + renderAvaMedia(u) + '</div><span style="flex:1;">' + u.name + (un === me.username ? ' ✓' : '') + '</span></div>' : ''; }).join('');
-  dr.innerHTML = '<div class="drawer-top"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div class="ava-circle" id="dr-ava-tap" style="width:58px;height:58px;font-size:22px;cursor:pointer;">' + renderAvaMedia(me) + '</div><button id="dr-acc-toggle" class="icon-circle">' + (drawerAccOpen ? '▲' : '▼') + '</button></div><div style="font-size:16px;font-weight:800;cursor:pointer;" id="dr-name-tap">' + me.name + getBadgeHTML(me) + '</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">@' + me.username + '</div></div>' + (drawerAccOpen ? '<div class="drawer-acc-list">' + accsHTML + '<div class="drawer-item" id="dr-add-acc" style="padding:8px 10px;border:none;color:var(--accent);">+ Добавить аккаунт / Твинк</div></div>' : '') + ((isCreator || isModer) ? '<div class="drawer-item" id="dr-admin">' + ICONS.shield + '<span>' + (isCreator ? 'Панель Создателя' : 'Панель модерации') + '</span></div>' : '') + '<div class="drawer-item" id="dr-prof">' + ICONS.user + '<span>Мой профиль</span></div><div class="drawer-item" id="dr-fav">' + ICONS.edit + '<span>Избранное</span></div><div class="drawer-item" id="dr-bots">' + ICONS.bot + '<span>Мои боты</span></div><div class="drawer-item" id="dr-set">' + ICONS.slid + '<span>Настройки</span></div><div class="drawer-item" id="dr-sup">' + ICONS.help + '<span>Задать вопрос</span></div>';
+  dr.innerHTML = '<div class="drawer-top" style="' + covBg + '"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div class="ava-circle" id="dr-ava-tap" style="width:58px;height:58px;font-size:22px;cursor:pointer;">' + renderAvaMedia(me) + '</div><button id="dr-acc-toggle" class="icon-circle">' + (drawerAccOpen ? '▲' : '▼') + '</button></div><div style="font-size:16px;font-weight:800;cursor:pointer;" id="dr-name-tap">' + me.name + getBadgeHTML(me) + '</div><div style="font-size:12px;color:#d4d4d8;margin-top:2px;">@' + me.username + '</div></div>' + (drawerAccOpen ? '<div class="drawer-acc-list">' + accsHTML + '<div class="drawer-item" id="dr-add-acc" style="padding:8px 10px;border:none;color:var(--accent);">+ Добавить аккаунт / Твинк</div></div>' : '') + ((isCreator || isModer) ? '<div class="drawer-item" id="dr-admin">' + ICONS.shield + '<span>' + (isCreator ? 'Панель Создателя' : 'Панель модерации') + '</span>' + admBadge + '</div>' : '') + '<div class="drawer-item" id="dr-prof">' + ICONS.user + '<span>Мой профиль</span></div><div class="drawer-item" id="dr-fav">' + ICONS.edit + '<span>Избранное</span></div><div class="drawer-item" id="dr-set">' + ICONS.slid + '<span>Настройки</span></div><div class="drawer-item" id="dr-sup">' + ICONS.help + '<span>Задать вопрос</span></div>';
   document.getElementById('dr-ava-tap').onclick = () => pickAvatarMedia(me, () => { saveDB(); openDrawer(); renderChatList(); });
   document.getElementById('dr-name-tap').onclick = async () => { const n = await showDialog({ title: 'Имя в чате', input: true, defVal: me.name, confirmText: 'Сохранить', cancelText: 'Отмена' }); if (n && n.length >= 2) { me.name = n; saveDB(); openDrawer(); renderChatList(); } };
   document.getElementById('dr-acc-toggle').onclick = () => { drawerAccOpen = !drawerAccOpen; openDrawer(); };
@@ -107,7 +115,6 @@ function openDrawer() {
   if (document.getElementById('dr-admin')) document.getElementById('dr-admin').onclick = () => { closeDrawer(); openAdminPanel(me, db, saveDB, nowTime, sendTicketReply); };
   document.getElementById('dr-prof').onclick = () => { closeDrawer(); switchNav('profile'); };
   document.getElementById('dr-fav').onclick = () => { closeDrawer(); openChat('fav_' + me.username); };
-  document.getElementById('dr-bots').onclick = () => { closeDrawer(); openBotBuilder(me, db, saveDB, startDirectChat); };
   document.getElementById('dr-set').onclick = () => { closeDrawer(); switchNav('settings'); };
   document.getElementById('dr-sup').onclick = () => { closeDrawer(); openSupportChat(); };
   document.getElementById('drawer-mask').style.display = 'block'; requestAnimationFrame(() => dr.classList.add('open'));
@@ -115,7 +122,7 @@ function openDrawer() {
 function closeDrawer() { document.getElementById('side-drawer').classList.remove('open'); document.getElementById('drawer-mask').style.display = 'none'; }
 document.getElementById('btn-burger').onclick = openDrawer; document.getElementById('drawer-mask').onclick = closeDrawer;
 function renderFolders() {
-  const fb = document.getElementById('folder-bar'), folders = [{ id: 'all', t: 'Все чаты' }, { id: 'dm', t: 'Личные' }, { id: 'group', t: 'Группы и каналы' }, { id: 'bot', t: 'Боты' }];
+  const fb = document.getElementById('folder-bar'), folders = [{ id: 'all', t: 'Все чаты' }, { id: 'dm', t: 'Личные' }, { id: 'group', t: 'Группы и каналы' }];
   fb.innerHTML = folders.map(f => '<button class="folder-pill ' + (activeFolder === f.id ? 'active' : '') + '" data-f="' + f.id + '">' + f.t + '</button>').join('');
   fb.querySelectorAll('.folder-pill').forEach(b => b.onclick = () => { activeFolder = b.dataset.f; renderFolders(); renderChatList(); });
 }
@@ -132,41 +139,39 @@ function switchNav(tab) {
   if (tab === 'chats') { title.textContent = 'Beseda'; renderChatList(); }
   else if (tab === 'contacts') {
     title.textContent = 'Контакты';
-    const peers = Object.values(db.users).filter(u => u.username !== me.username && !u.isBot);
+    const peers = Object.values(db.users).filter(u => u.username !== me.username);
     body.innerHTML = peers.map(u => '<div class="chat-row" data-un="' + u.username + '"><div class="ava-circle">' + renderAvaMedia(u) + '</div><div class="chat-meta"><div class="chat-title">' + u.name + getBadgeHTML(u) + '</div><div class="chat-preview">@' + u.username + '</div></div></div>').join('') || '<div style="padding:20px;color:var(--muted);text-align:center;">Нажмите поиск сверху, чтобы найти собеседника по @юзернейму</div>';
     body.querySelectorAll('[data-un]').forEach(r => r.onclick = () => startDirectChat(r.dataset.un));
-  } else if (tab === 'settings') { title.textContent = 'Настройки'; renderSettingsTab(body, me, db, () => { saveDB(); applyAppearance(); }, () => openAdminPanel(me, db, saveDB, nowTime, sendTicketReply), () => openBotBuilder(me, db, saveDB, startDirectChat), openSupportChat); }
+  } else if (tab === 'settings') { title.textContent = 'Настройки'; renderSettingsTab(body, me, db, () => { saveDB(); applyAppearance(); }, () => openAdminPanel(me, db, saveDB, nowTime, sendTicketReply), openSupportChat); }
   else if (tab === 'profile') { title.textContent = 'Профиль'; renderProfileTab(body, me, () => { saveDB(); applyAppearance(); }, () => switchNav('settings')); }
 }
 const wallsMap = { none: '#000000', grad1: 'linear-gradient(160deg,#09090b,#1c1917)', grad2: 'linear-gradient(160deg,#090d16,#172554)', grad3: 'linear-gradient(160deg,#180909,#450a0a)' };
 function renderChatList() {
   if (activeNav !== 'chats') return;
   const list = document.getElementById('main-tab-body'); list.innerHTML = '';
-  let items = [db.chats['news'], db.chats['fav_' + me.username], ...Object.values(db.chats).filter(c => !c.isNews && !c.isFav && c.members && c.members.includes(me.username))];
-  if (activeFolder === 'dm') items = items.filter(c => c && c.members && c.members.length === 2 && !c.type && !(db.users[c.members.find(u => u !== me.username)] || {}).isBot);
+  const dynChats = Object.values(db.chats).filter(c => c && !c.isNews && !c.isFav && c.members && c.members.includes(me.username));
+  dynChats.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.lastTs || 0) - (a.lastTs || 0));
+  let items = [db.chats['news'], db.chats['fav_' + me.username], ...dynChats];
+  if (activeFolder === 'dm') items = items.filter(c => c && c.members && c.members.length === 2 && !c.type);
   if (activeFolder === 'group') items = items.filter(c => c && (c.isNews || c.type === 'group' || c.type === 'channel'));
-  if (activeFolder === 'bot') items = items.filter(c => c && c.members && (db.users[c.members.find(u => u !== me.username)] || {}).isBot);
   items.forEach((c, idx) => {
     if (!c) return;
     const last = c.msgs[c.msgs.length - 1];
-    let title = c.title, badge = '', ava = c.isNews ? '<img src="icon.jpg"/>' : c.isFav ? '★' : (title || 'B')[0];
+    let title = c.title, badge = '', ava = c.isNews ? '<img src="icon.jpg"/>' : c.isFav ? '★' : renderAvaMedia(c, (title || 'B')[0]);
     if (c.isNews || c.type === 'channel') badge = '<span class="moder-badge">✓</span>';
     if (c.members && !c.type) { const peer = db.users[c.members.find(u => u !== me.username)]; if (peer) { title = peer.name; badge = getBadgeHTML(peer); ava = renderAvaMedia(peer); } }
+    const pinMark = c.pinned ? '📌 ' : '';
+    const unreadPill = (c.unread || 0) > 0 ? '<span class="count-pill">' + c.unread + '</span>' : '';
     const row = document.createElement('div'); row.className = 'chat-row'; row.style.animationDelay = (idx * 0.03) + 's';
-    row.innerHTML = '<div class="ava-circle">' + ava + '</div><div class="chat-meta"><div class="chat-top-row"><span class="chat-title">' + title + badge + '</span><span class="chat-time">' + (last ? last.time : '') + '</span></div><div class="chat-preview">' + (last ? (last.text || 'Медиафайл') : 'Нет сообщений') + '</div></div>';
+    row.innerHTML = '<div class="ava-circle">' + ava + '</div><div class="chat-meta"><div class="chat-top-row"><span class="chat-title">' + pinMark + title + badge + '</span><span class="chat-time">' + (last ? last.time : '') + '</span></div><div class="chat-bot-row"><span class="chat-preview">' + (last ? (last.text || 'Медиафайл') : 'Нет сообщений') + '</span>' + unreadPill + '</div></div>';
     row.onclick = () => openChat(c.id); list.appendChild(row);
   });
 }
-document.getElementById('fab-create').onclick = () => {
-  openSheet('Создать', '<div class="set-group"><div class="set-row" id="fab-new-dm"><b>Личное сообщение</b><small>Поиск по @юзернейму ›</small></div><div class="set-row" id="fab-new-grp"><b>Создать группу</b><small>Общий чат для друзей ›</small></div><div class="set-row" id="fab-new-chn"><b>Создать канал</b><small>Публичный или частный канал ›</small></div></div>');
-  document.getElementById('fab-new-dm').onclick = () => { document.getElementById('sub-modal').style.display = 'none'; document.getElementById('search-bar').style.display = 'block'; document.getElementById('search-input').focus(); };
-  document.getElementById('fab-new-grp').onclick = async () => { document.getElementById('sub-modal').style.display = 'none'; const title = await showDialog({ title: 'Новая группа', input: true, placeholder: 'Название группы', confirmText: 'Далее', cancelText: 'Отмена' }); if (!title) return; const raw = await showDialog({ title: 'Участники', text: 'Введите @юзернеймы через запятую:', input: true, placeholder: '@friend1, @friend2', confirmText: 'Создать', cancelText: 'Отмена' }); const members = [me.username, ...(raw || '').split(',').map(s => s.trim().toLowerCase().replace(/^@+/, '')).filter(Boolean)]; const cid = 'grp_' + Date.now(); db.chats[cid] = { id: cid, title, type: 'group', owner: me.username, members: [...new Set(members)], msgs: [{ id: 1, from: me.username, text: 'Группа «' + title + '» создана', time: nowTime(), usersReact: {} }] }; saveDB(); renderChatList(); openChat(cid); };
-  document.getElementById('fab-new-chn').onclick = async () => { document.getElementById('sub-modal').style.display = 'none'; const title = await showDialog({ title: 'Новый канал', input: true, placeholder: 'Название канала', confirmText: 'Далее', cancelText: 'Отмена' }); if (!title) return; const un = await showDialog({ title: 'Ссылка канала', text: 'Придумайте публичный @юзернейм канала:', input: true, placeholder: 'my_channel', confirmText: 'Создать', cancelText: 'Отмена' }); const cleanUn = (un || 'ch_' + Date.now()).toLowerCase().replace(/^@+/, ''); const cid = 'chn_' + cleanUn; db.chats[cid] = { id: cid, title, username: cleanUn, type: 'channel', owner: me.username, members: [me.username], msgs: [{ id: 1, from: me.username, text: 'Канал «' + title + '» запущен', time: nowTime(), usersReact: {} }] }; saveDB(); renderChatList(); openChat(cid); };
-};
+document.getElementById('fab-create').onclick = () => openCreateMenu(me, db, saveDB, renderChatList, openChat);
 function startDirectChat(peerUn) {
   const cid = [me.username, peerUn].sort().join('_');
-  if (!db.chats[cid]) { const peer = db.users[peerUn]; db.chats[cid] = { id: cid, members: [me.username, peerUn], msgs: peer && peer.isBot ? [{ id: 1, from: peerUn, text: peer.welcome || 'Привет!', time: nowTime(), usersReact: {} }] : [] }; saveDB(); }
-  openChat(cid);
+  if (!db.chats[cid]) db.chats[cid] = { id: cid, members: [me.username, peerUn], msgs: [], lastTs: Date.now(), unread: 0 };
+  saveDB(); openChat(cid);
 }
 document.getElementById('btn-search-toggle').onclick = () => { const sb = document.getElementById('search-bar'); sb.style.display = sb.style.display === 'none' ? 'block' : 'none'; };
 document.getElementById('search-input').oninput = async e => {
@@ -180,17 +185,29 @@ document.getElementById('search-input').oninput = async e => {
 };
 function openChat(cid) {
   activeChatId = cid; const c = db.chats[cid], area = document.getElementById('msg-area');
+  c.unread = 0;
   area.style.background = me.theme === 'light' ? '#f4f4f6' : (wallsMap[me.wall] || '#000000');
-  let title = c.title, badge = '', sub = 'в сети', ava = c.isNews ? '<img src="icon.jpg"/>' : c.isFav ? '★' : (title || 'B')[0];
+  let title = c.title, badge = '', sub = 'в сети', ava = c.isNews ? '<img src="icon.jpg"/>' : c.isFav ? '★' : renderAvaMedia(c, (title || 'B')[0]), peerUn = null;
   if (c.isNews || c.type === 'channel') { badge = '<span class="moder-badge">✓</span>'; sub = c.isNews ? 'официальный канал' : 'канал'; }
   else if (c.type === 'group') sub = (c.members || []).length + ' участников';
   else if (c.isFav) sub = 'личные заметки';
-  else if (c.members) { const peer = db.users[c.members.find(u => u !== me.username)]; if (peer) { title = peer.name; badge = getBadgeHTML(peer); sub = peer.isBot ? 'бот' : '@' + peer.username + ' • в сети'; ava = renderAvaMedia(peer); } }
+  else if (c.members) {
+    peerUn = c.members.find(u => u !== me.username);
+    const peer = db.users[peerUn];
+    if (peer) { title = peer.name; badge = getBadgeHTML(peer); sub = '@' + peer.username + ' • в сети'; ava = renderAvaMedia(peer); }
+    if (peerUn) pushCloudPacket(peerUn, { type: 'read', cid });
+  }
   document.getElementById('peer-name').textContent = title; document.getElementById('peer-badge').innerHTML = badge;
   document.getElementById('peer-status').textContent = sub; document.getElementById('peer-ava').innerHTML = ava;
-  const canPost = c.isNews ? (me.username === CREATOR_USER || me.role === 'moder') : (c.type === 'channel' ? c.owner === me.username : true);
+  document.getElementById('m-pin').textContent = c.pinned ? 'Открепить чат' : 'Закрепить чат';
+  document.getElementById('m-pin').style.display = (c.isNews || c.isFav) ? 'none' : 'block';
+  const isBlocked = peerUn && (db.blocked || []).includes(peerUn);
+  document.getElementById('m-block').style.display = peerUn ? 'block' : 'none';
+  document.getElementById('m-block').textContent = isBlocked ? 'Разблокировать' : 'Заблокировать';
+  const canPost = c.isNews ? (me.username === CREATOR_USER || me.role === 'moder') : (c.type === 'channel' ? c.owner === me.username : !isBlocked);
+  document.getElementById('blocked-bar').style.display = isBlocked ? 'flex' : 'none';
   document.getElementById('chat-footer').style.display = canPost ? 'flex' : 'none';
-  renderMessages(); document.getElementById('chat-screen').classList.add('open');
+  saveDB(); renderChatList(); renderMessages(); document.getElementById('chat-screen').classList.add('open');
 }
 function renderMessages() {
   const c = db.chats[activeChatId], area = document.getElementById('msg-area'); area.innerHTML = '';
@@ -199,14 +216,16 @@ function renderMessages() {
     const isChannel = c.isNews || c.type === 'channel', isMe = m.from === me.username && !isChannel;
     const b = document.createElement('div'); b.className = 'msg-bubble' + (isChannel ? ' news-post' : isMe ? ' me' : '');
     let media = '';
-    if (m.img) media = '<img src="' + m.img + '" style="max-width:210px;border-radius:10px;display:block;margin-bottom:4px;"/>';
+    if (m.img) media = '<img class="msg-img" src="' + m.img + '"/>';
     else if (m.video) media = '<div class="video-circle-wrap"><video autoplay loop muted playsinline src="' + m.video + '"></video></div>';
-    else if (m.audio) { const bars = Array.from({ length: 16 }, (_, i) => '<span style="height:' + (6 + ((i * 7) % 14)) + 'px"></span>').join(''); media = '<div class="voice-player"><button class="vp-play">' + SVG.play + '</button><div class="vp-wave">' + bars + '</div><span class="vp-time">' + (m.dur || '0:02') + '</span></div>'; }
+    else if (m.audio) { const bars = Array.from({ length: 16 }, (_, i) => '<span style="height:' + (6 + ((i * 7) % 14)) + 'px"></span>').join(''); media = '<div class="voice-player"><button class="vp-play">' + SVG.play + '</button><div class="vp-wave">' + bars + '</div><span class="vp-time">' + (m.dur || '0:02') + '</span></div><button class="stt-btn">А→Я</button><div class="stt-txt" style="display:none;">' + (m.transcript || 'Голосовое сообщение') + '</div>'; }
     const counts = {}; Object.values(m.usersReact || {}).forEach(ic => counts[ic] = (counts[ic] || 0) + 1);
     const rList = Object.entries(counts).map(([k, v]) => '<span class="react-chip">' + k + ' ' + v + '</span>').join('');
-    b.innerHTML = (m.quote ? '<div class="msg-quote">' + m.quote + '</div>' : '') + media + '<div>' + (m.text || '') + '</div><div class="msg-reacts">' + rList + '</div><div class="msg-info">' + m.time + (isMe ? ' ✓✓' : '') + '</div>';
-    if (m.audio) { const au = new Audio(m.audio), btn = b.querySelector('.vp-play'), wv = b.querySelector('.vp-wave'); btn.onclick = e => { e.stopPropagation(); if (au.paused) { au.play(); btn.innerHTML = SVG.pause; wv.classList.add('playing'); } else { au.pause(); btn.innerHTML = SVG.play; wv.classList.remove('playing'); } }; au.onended = () => { btn.innerHTML = SVG.play; wv.classList.remove('playing'); }; }
-    if (m.video) { const v = b.querySelector('video'); b.querySelector('.video-circle-wrap').onclick = e => { e.stopPropagation(); v.muted = !v.muted; }; }
+    const ticks = isMe ? '<span class="' + (m.read ? 'ticks-read' : 'ticks-unread') + '">✓✓</span>' : '';
+    b.innerHTML = (m.quote ? '<div class="msg-quote">' + m.quote + '</div>' : '') + media + '<div>' + (m.text || '') + '</div><div class="msg-reacts">' + rList + '</div><div class="msg-info">' + m.time + ' ' + ticks + '</div>';
+    if (m.img) b.querySelector('.msg-img').onclick = e => { e.stopPropagation(); openFullMedia('img', m.img); };
+    if (m.video) b.querySelector('.video-circle-wrap').onclick = e => { e.stopPropagation(); openFullMedia('video', m.video); };
+    if (m.audio) { const au = new Audio(m.audio), btn = b.querySelector('.vp-play'), wv = b.querySelector('.vp-wave'), sttB = b.querySelector('.stt-btn'), sttT = b.querySelector('.stt-txt'); btn.onclick = e => { e.stopPropagation(); if (au.paused) { au.play(); btn.innerHTML = SVG.pause; wv.classList.add('playing'); } else { au.pause(); btn.innerHTML = SVG.play; wv.classList.remove('playing'); } }; au.onended = () => { btn.innerHTML = SVG.play; wv.classList.remove('playing'); }; sttB.onclick = e => { e.stopPropagation(); sttT.style.display = sttT.style.display === 'none' ? 'block' : 'none'; }; }
     b.onclick = () => openMessageActions(m, me, c, openSheet, showDialog, () => { saveDB(); renderMessages(); renderChatList(); }, q => { replyTo = q; document.getElementById('reply-txt').textContent = 'Ответ: ' + q; document.getElementById('reply-preview').style.display = 'flex'; });
     area.appendChild(b);
   });
@@ -214,8 +233,8 @@ function renderMessages() {
 }
 function sendMessage(payload) {
   const c = db.chats[activeChatId]; if (!c) return;
-  const msgObj = { id: Date.now(), from: me.username, time: nowTime(), exp: c.ttl ? Date.now() + c.ttl * 1000 : null, quote: replyTo, usersReact: {}, ...payload };
-  c.msgs.push(msgObj);
+  const msgObj = { id: Date.now(), from: me.username, time: nowTime(), exp: c.ttl ? Date.now() + c.ttl * 1000 : null, quote: replyTo, usersReact: {}, read: false, ...payload };
+  c.msgs.push(msgObj); c.lastTs = Date.now();
   if (c.members) c.members.filter(u => u !== me.username).forEach(u => pushCloudPacket(u, { from: me.username, cid: c.type ? c.id : [me.username, u].sort().join('_'), chatTitle: c.title || me.name, chatType: c.type || 'dm', members: c.members, msg: msgObj }));
   if (c.isSupport && payload.text) { db.tickets.push({ id: Date.now(), from: me.username, chatId: c.id, text: payload.text, time: nowTime(), closed: false }); pushCloudPacket(CREATOR_USER, { from: me.username, cid: 'sup_' + me.username, chatTitle: 'Тикет @' + me.username, chatType: 'dm', members: [CREATOR_USER, me.username], msg: msgObj }); }
   replyTo = null; document.getElementById('reply-preview').style.display = 'none'; saveDB(); renderMessages(); renderChatList();
@@ -231,16 +250,20 @@ document.getElementById('btn-mic').onclick = () => startMediaRecord('audio', sho
 document.getElementById('btn-circle').onclick = () => startMediaRecord('video', showDialog, sendMessage);
 document.getElementById('btn-rec-cancel').onclick = () => finishMediaRecord(true);
 document.getElementById('btn-rec-send').onclick = () => finishMediaRecord(false);
-document.getElementById('btn-chat-back').onclick = () => { finishMediaRecord(true); document.getElementById('chat-screen').classList.remove('open'); };
+document.getElementById('btn-chat-back').onclick = () => { finishMediaRecord(true); activeChatId = null; document.getElementById('chat-screen').classList.remove('open'); };
 document.getElementById('btn-peer-back').onclick = () => document.getElementById('peer-screen').classList.remove('open');
 document.getElementById('btn-chat-menu').onclick = () => { const d = document.getElementById('chat-menu-drop'); d.style.display = d.style.display === 'none' ? 'flex' : 'none'; };
+document.getElementById('m-pin').onclick = () => { document.getElementById('chat-menu-drop').style.display = 'none'; const c = db.chats[activeChatId]; c.pinned = !c.pinned; saveDB(); renderChatList(); openChat(activeChatId); };
 document.getElementById('m-timer').onclick = async () => { document.getElementById('chat-menu-drop').style.display = 'none'; const s = parseInt(await showDialog({ title: 'Автоудаление', text: 'Через сколько секунд удалять сообщения (0 — выкл):', input: true, defVal: '10', confirmText: 'Применить', cancelText: 'Отмена' })); if (!isNaN(s)) { db.chats[activeChatId].ttl = s; saveDB(); } };
 document.getElementById('m-clear').onclick = async () => { document.getElementById('chat-menu-drop').style.display = 'none'; const c = db.chats[activeChatId]; if (c.isNews && me.username !== CREATOR_USER) return showDialog({ title: 'Ошибка', text: 'Очистить официальный канал может только Создатель.' }); if (await showDialog({ title: 'Очистка чата', text: 'Удалить всю историю сообщений у обоих участников?', confirmText: 'Очистить', cancelText: 'Отмена' })) { c.msgs = []; if (c.members) c.members.filter(u => u !== me.username).forEach(u => pushCloudPacket(u, { type: 'clear', cid: c.id })); saveDB(); renderMessages(); renderChatList(); } };
 document.getElementById('m-report').onclick = async () => { document.getElementById('chat-menu-drop').style.display = 'none'; const r = await showDialog({ title: 'Пожаловаться', text: 'Опишите причину жалобы:', input: true, confirmText: 'Отправить', cancelText: 'Отмена' }); if (r) { db.reports.push({ id: Date.now(), from: me.username, chat: activeChatId, reason: r }); saveDB(); showDialog({ title: 'Отправлено', text: 'Жалоба передана модераторам Beseda.' }); } };
-document.getElementById('chat-header-profile').onclick = e => { if (e.target.closest('#btn-chat-back')) return; const c = db.chats[activeChatId], body = document.getElementById('peer-profile-body'); let title = c.title, uname = c.username || 'beseda', bio = c.bio || 'Описание не указано', ava = c.isNews ? '<img src="icon.jpg"/>' : c.isFav ? '★' : (title || 'B')[0], badge = c.isNews ? '<span class="moder-badge">✓</span>' : '', cov = ''; if (c.members && !c.type) { const peer = db.users[c.members.find(u => u !== me.username)]; if (peer) { title = peer.name; uname = peer.username; bio = peer.bio || 'Пользователь Beseda'; ava = renderAvaMedia(peer); badge = getBadgeHTML(peer); cov = peer.cover || ''; } } const covStyle = cov ? 'background-image:url(' + cov + ')' : 'background:linear-gradient(135deg,#18181b,#27272a)'; body.innerHTML = '<div class="profile-hero-covered"><div class="cover-banner" style="' + covStyle + '"></div><div class="peer-hero-ava">' + ava + '</div><div style="font-size:19px;font-weight:800;">' + title + badge + '</div><div style="font-size:12px;color:var(--muted);margin-top:3px;">@' + uname + '</div></div><div class="set-group"><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>О себе</small><span>' + bio + '</span></div><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>Имя пользователя</small><span>@' + uname + '</span></div></div>'; document.getElementById('peer-screen').classList.add('open'); };
+function toggleBlockPeer() { const c = db.chats[activeChatId]; if (!c || !c.members) return; const peerUn = c.members.find(u => u !== me.username); if (!peerUn) return; db.blocked = db.blocked || []; const idx = db.blocked.indexOf(peerUn); if (idx >= 0) db.blocked.splice(idx, 1); else db.blocked.push(peerUn); saveDB(); openChat(activeChatId); }
+document.getElementById('m-block').onclick = () => { document.getElementById('chat-menu-drop').style.display = 'none'; toggleBlockPeer(); };
+document.getElementById('btn-unblock').onclick = toggleBlockPeer;
+document.getElementById('chat-header-profile').onclick = e => { if (e.target.closest('#btn-chat-back')) return; const c = db.chats[activeChatId]; if (c.isNews || c.type === 'channel' || c.type === 'group') { openChannelOrGroupProfile(c, me, db, saveDB, () => { openChat(c.id); renderChatList(); }, delId => { delete db.chats[delId]; saveDB(); document.getElementById('peer-screen').classList.remove('open'); document.getElementById('chat-screen').classList.remove('open'); renderChatList(); }); return; } const body = document.getElementById('peer-profile-body'); let title = c.title, uname = c.username || 'beseda', bio = c.bio || 'Описание не указано', ava = c.isFav ? '★' : (title || 'B')[0], badge = '', cov = ''; if (c.members) { const peer = db.users[c.members.find(u => u !== me.username)]; if (peer) { title = peer.name; uname = peer.username; bio = peer.bio || 'Пользователь Beseda'; ava = renderAvaMedia(peer); badge = getBadgeHTML(peer); cov = peer.cover || ''; } } const covStyle = cov ? 'background-image:url(\'' + cov + '\')' : 'background:linear-gradient(135deg,#09090b,#27272a)'; body.innerHTML = '<div class="profile-hero-covered"><div class="cover-banner" style="' + covStyle + '"></div><div class="peer-hero-ava">' + ava + '</div><div style="font-size:19px;font-weight:800;">' + title + badge + '</div><div style="font-size:12px;color:var(--muted);margin-top:3px;">@' + uname + '</div></div><div class="set-group"><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>О себе</small><span>' + bio + '</span></div><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>Имя пользователя</small><span>@' + uname + '</span></div></div>'; document.getElementById('peer-screen').classList.add('open'); };
 function openSupportChat() { const sid = 'sup_' + me.username; if (!db.chats[sid]) db.chats[sid] = { id: sid, title: 'Поддержка Beseda', bio: 'Официальная служба поддержки Beseda.', username: 'beseda_support', isSupport: true, msgs: [{ id: 1, from: CREATOR_USER, text: 'Здравствуйте! Напишите ваш вопрос — он сразу поступит в панель модерации и Создателю.', time: nowTime(), usersReact: {} }] }; saveDB(); openChat(sid); }
 document.getElementById('sheet-close').onclick = () => document.getElementById('sub-modal').style.display = 'none';
 let touchX = 0; document.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
 document.addEventListener('touchend', e => { if (touchX < 42 && e.changedTouches[0].clientX - touchX > 80) handleBackNav(); }, { passive: true });
-function handleBackNav() { if (document.getElementById('crop-screen').style.display !== 'none') { document.getElementById('crop-screen').style.display = 'none'; return true; } if (document.getElementById('sub-modal').style.display !== 'none') { document.getElementById('sub-modal').style.display = 'none'; return true; } if (document.getElementById('peer-screen').classList.contains('open')) { document.getElementById('peer-screen').classList.remove('open'); return true; } if (document.getElementById('chat-screen').classList.contains('open')) { document.getElementById('btn-chat-back').click(); return true; } if (document.getElementById('side-drawer').classList.contains('open')) { closeDrawer(); return true; } return false; }
+function handleBackNav() { if (document.getElementById('media-viewer').style.display !== 'none') { document.getElementById('mv-vid').pause(); document.getElementById('media-viewer').style.display = 'none'; return true; } if (document.getElementById('crop-screen').style.display !== 'none') { document.getElementById('crop-screen').style.display = 'none'; return true; } if (document.getElementById('sub-modal').style.display !== 'none') { document.getElementById('sub-modal').style.display = 'none'; return true; } if (document.getElementById('peer-screen').classList.contains('open')) { document.getElementById('peer-screen').classList.remove('open'); return true; } if (document.getElementById('chat-screen').classList.contains('open')) { document.getElementById('btn-chat-back').click(); return true; } if (document.getElementById('side-drawer').classList.contains('open')) { closeDrawer(); return true; } return false; }
 window.addEventListener('popstate', () => { if (handleBackNav()) history.pushState(null, ''); }); history.pushState(null, '');
