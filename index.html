@@ -71,7 +71,9 @@
     </div>
     <div id="reply-preview" class="reply-bar" style="display:none;"><span id="reply-txt"></span><button id="reply-cancel" class="icon-circle" style="width:26px;height:26px;">✕</button></div>
     <div id="msg-area" class="msg-area"></div>
-    <div id="rec-overlay" class="rec-pill" style="display:none;">Запись... Отпустите для отправки</div>
+        <div id="live-circle-box" class="live-circle-wrap" style="display:none;"><video id="live-circle-vid" autoplay muted playsinline></video><div class="live-timer" id="live-circle-time">0:00</div></div>
+    <div id="rec-overlay" class="rec-pill" style="display:none;">Запись • <b id="rec-timer">0:00</b></div>
+    
     <div id="attach-menu" class="dropdown-card attach-drop" style="display:none;">
       <label>Галерея (Фото / Видео)<input type="file" id="in-gallery" accept="image/*,video/*" hidden /></label>
       <label>Файл / Документ<input type="file" id="in-file" hidden /></label>
@@ -90,7 +92,8 @@
     </header>
     <div id="peer-profile-body" class="settings-body"></div>
   </div>
-  <div id="settings-screen" class="app-view slide-view">
+    <div id="settings-screen" class="app-view slide-left">
+      
     <header class="app-header">
       <div class="hdr-left"><button id="btn-set-back" class="icon-circle"></button><span class="hdr-title">Настройки</span></div>
     </header>
