@@ -19,7 +19,7 @@ jobs:
           java-version: '17'
       - name: Prepare Web Assets
         run: |
-          npm install
+          npm install @capacitor/local-notifications
           mkdir -p www
           cp index.html style.css chat-ui.css settings.js cloud.js media.js channels.js stickers.js sound.js snow.js manifest.json app.js icon.jpg version.json www/
       - name: Build Android APK
@@ -45,7 +45,7 @@ jobs:
             <color name="ic_launcher_background">#141414</color>
           </resources>
           EOF
-          sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" /><uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /><uses-permission android:name="android.permission.POST_NOTIFICATIONS" /><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /><application android:usesCleartextTraffic="true"|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" /><uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /><uses-permission android:name="android.permission.POST_NOTIFICATIONS" /><uses-permission android:name="android.permission.VIBRATE" /><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /><application android:usesCleartextTraffic="true"|' android/app/src/main/AndroidManifest.xml
           cat << 'EOF' > android/app/src/main/res/values/styles.xml
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
