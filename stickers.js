@@ -1,3 +1,4 @@
+export const QUICK_EMOJIS = ['🥹','💯','🔥','❤️','😂','👍','😭','🙏','😍','⚡','🎉','🖤','😎','🤝','💀','👀'];
 export const BESEDA_STICKERS = [
   { id: 's1', icon: '👋', text: 'Привет!', anim: 'stk-wave' },
   { id: 's2', icon: '❤️', text: 'Люблю!', anim: 'stk-beat' },
@@ -20,7 +21,10 @@ export const BESEDA_STICKERS = [
   { id: 's19', icon: '💖', text: 'Спасибо!', anim: 'stk-beat' },
   { id: 's20', icon: '✌️', text: 'Пока!', anim: 'stk-wave' }
 ];
-export function renderStickerPicker(container, onSelect) {
-  container.innerHTML = '<div class="sticker-grid">' + BESEDA_STICKERS.map(s => '<button class="stk-cell" data-sid="' + s.id + '"><div class="stk-ico ' + s.anim + '">' + s.icon + '</div><span>' + s.text + '</span></button>').join('') + '</div>';
-  container.querySelectorAll('.stk-cell').forEach(btn => btn.onclick = () => { const st = BESEDA_STICKERS.find(x => x.id === btn.dataset.sid); if (st) onSelect(st); });
+export function renderStickerPicker(container, onSelectSticker, onPickEmoji) {
+  const emRow = '<div class="emoji-strip">' + QUICK_EMOJIS.map(em => '<button class="em-btn" data-em="' + em + '">' + em + '</button>').join('') + '</div>';
+  const stGrid = '<div class="sticker-grid">' + BESEDA_STICKERS.map(s => '<button class="stk-cell" data-sid="' + s.id + '"><div class="stk-ico ' + s.anim + '">' + s.icon + '</div><span>' + s.text + '</span></button>').join('') + '</div>';
+  container.innerHTML = emRow + stGrid;
+  container.querySelectorAll('.em-btn').forEach(b => b.onclick = () => { if (onPickEmoji) onPickEmoji(b.dataset.em); });
+  container.querySelectorAll('.stk-cell').forEach(btn => btn.onclick = () => { const st = BESEDA_STICKERS.find(x => x.id === btn.dataset.sid); if (st) onSelectSticker(st); });
 }
