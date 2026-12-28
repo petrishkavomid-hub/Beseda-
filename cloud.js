@@ -1,8 +1,6 @@
 import { playTone } from './sound.js';
-export const CLOUD_URL = 'https://' + 'kvdb.io' + '/A2x9BesedaNet2026';
+export const FB_URL = ['https:/', ['beseda-1bfd7-default-rtdb', 'firebaseio', 'com'].join('.')].join('/');
 const GH_API = ['https:/', ['api', 'github', 'com'].join('.'), 'repos', 'petrishkavomid-hub', 'Beseda-', 'contents', ''].join('/');
-
-
 export async function checkAppUpdate(currentVer) {
   try {
     const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 3500);
@@ -16,7 +14,7 @@ export async function syncProfileCloud(me) {
   try {
     const safeBio = (me.bio && me.bio !== 'Error') ? me.bio : '';
     const pub = { username: me.username, name: me.name || me.username, bio: safeBio, role: me.role || 'user', priv: Boolean(me.priv), lastSeen: Date.now() };
-    await fetch(CLOUD_URL + '/user_' + me.username, { method: 'POST', body: JSON.stringify(pub) });
+    await fetch(FB_URL + '/users/' + me.username + '.json', { method: 'PUT', body: JSON.stringify(pub) });
   } catch (e) {}
 }
 export async function findUserCloud(rawQ, db, saveDB) {
@@ -24,13 +22,10 @@ export async function findUserCloud(rawQ, db, saveDB) {
   if (!q) return null;
   try {
     const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 3500);
-    const r = await fetch(CLOUD_URL + '/user_' + q + '?t=' + Date.now(), { signal: ctrl.signal });
+    const r = await fetch(FB_URL + '/users/' + q + '.json?t=' + Date.now(), { signal: ctrl.signal });
     if (r.ok) {
-      const txt = await r.text();
-      if (txt && txt.startsWith('{')) {
-        const u = JSON.parse(txt);
-        if (u && u.username) { db.users[u.username] = { ...db.users[u.username], ...u }; saveDB(); return db.users[u.username]; }
-      }
+      const u = await r.json();
+      if (u && u.username) { db.users[u.username] = { ...db.users[u.username], ...u }; saveDB(); return db.users[u.username]; }
     }
   } catch (e) {}
   return (db.users[q] && db.users[q].username) ? db.users[q] : null;
@@ -38,30 +33,27 @@ export async function findUserCloud(rawQ, db, saveDB) {
 export function formatPeerStatus(peer) {
   if (!peer) return 'не в сети';
   if (!peer.lastSeen) return '@' + peer.username;
-  const diff = Date.now() - peer.lastSeen;
-  if (diff < 45000) return 'в сети';
+  if (Date.now() - peer.lastSeen < 45000) return 'в сети';
   const d = new Date(peer.lastSeen);
-  const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
-  return 'был(а) в сети в ' + hh + ':' + mm;
+  return 'был(а) в сети в ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 export async function pushCloudPacket(targetUn, packet) {
   try {
-    const key = CLOUD_URL + '/inbox_' + targetUn;
-    let box = []; try { const r = await fetch(key + '?t=' + Date.now()); if (r.ok) { const t = await r.text(); if (t.startsWith('[')) box = JSON.parse(t); } } catch (e) {}
-    box.push(packet);
-    await fetch(key, { method: 'POST', body: JSON.stringify(box) });
+    const pid = Date.now() + '_' + Math.floor(Math.random() * 9999);
+    await fetch(FB_URL + '/inbox/' + targetUn + '/' + pid + '.json', { method: 'PUT', body: JSON.stringify(packet) });
   } catch (e) {}
 }
 export async function pollCloudInbox(me, db, activeChatId, onNewData) {
   if (!me) return;
   try {
-    const key = CLOUD_URL + '/inbox_' + me.username; const r = await fetch(key + '?t=' + Date.now());
+    const url = FB_URL + '/inbox/' + me.username + '.json?t=' + Date.now();
+    const r = await fetch(url);
     if (r.ok) {
-      const txt = await r.text(); if (!txt || !txt.startsWith('[')) return;
-      const box = JSON.parse(txt);
-      if (Array.isArray(box) && box.length > 0) {
-        await fetch(key, { method: 'POST', body: '[]' });
-        for (const p of box) {
+      const data = await r.json();
+      if (data && typeof data === 'object') {
+        await fetch(FB_URL + '/inbox/' + me.username + '.json', { method: 'DELETE' });
+        for (const p of Object.values(data)) {
+          if (!p) continue;
           if (p.type === 'clear') { if (db.chats[p.cid]) db.chats[p.cid].msgs = []; continue; }
           if (p.type === 'read') { if (db.chats[p.cid]) db.chats[p.cid].msgs.forEach(m => { if (m.from === me.username) m.read = true; }); continue; }
           if ((db.blocked || []).includes(p.from)) continue;
