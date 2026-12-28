@@ -2,147 +2,102 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#000000" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="icon.jpg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Beseda</title>
+  <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="chat-ui.css" />
 </head>
 <body class="theme-dark accent-white">
-  <div id="pin-lock" class="screen-overlay" style="display:none;">
-    <img src="icon.jpg" class="pin-logo" />
-    <div class="pin-title">Введите PIN-код</div>
-    <div class="pin-dots" id="pin-dots"><span></span><span></span><span></span><span></span></div>
-    <div class="pin-pad" id="pin-pad"></div>
-  </div>
   <div id="splash" class="screen-overlay">
-    <img src="icon.jpg" class="splash-logo" />
+    <img src="icon.jpg" class="splash-logo" alt="Beseda" />
     <div class="splash-title">Beseda</div>
-    <div class="splash-sub" id="splash-status">Проверка обновлений...</div>
-    <div class="loader-bar"><div class="loader-fill" id="loader-fill"></div></div>
+    <div id="splash-status" class="splash-sub">Проверка соединения...</div>
+    <div class="loader-bar"><div id="loader-fill" class="loader-fill"></div></div>
     <div id="upd-card" class="card-box" style="display:none;">
       <div class="card-head">Доступно обновление <span id="upd-ver"></span></div>
-      <div class="card-txt" id="upd-notes"></div>
+      <div id="upd-notes" class="card-txt"></div>
       <div class="btn-row"><button id="btn-upd-now" class="btn-accent">Скачать APK</button><button id="btn-upd-skip" class="btn-ghost">Позже</button></div>
     </div>
     <div id="auth-card" class="card-box" style="display:none;">
       <div class="tab-switch"><button id="t-login" class="active">Вход</button><button id="t-reg">Регистрация</button></div>
-      <input type="text" id="in-name" placeholder="Ваше имя (Ник в чате)" maxlength="22" style="display:none;" />
-      <input type="text" id="in-user" placeholder="Ваш @юзернейм" maxlength="20" />
-      <input type="password" id="in-pass" placeholder="Пароль" maxlength="24" />
+      <input id="in-name" placeholder="Ваше имя (например, Дерек)" style="display:none;" />
+      <input id="in-user" placeholder="Ваш @юзернейм" />
+      <input id="in-pass" type="password" placeholder="Пароль" />
       <div id="auth-err" class="err-txt"></div>
-      <button id="btn-auth" class="btn-accent" style="width:100%;margin-top:6px;">Продолжить</button>
+      <button id="btn-auth" class="btn-accent" style="width:100%;">Продолжить</button>
     </div>
+  </div>
+  <div id="pin-lock" class="screen-overlay" style="display:none;">
+    <img src="icon.jpg" class="pin-logo" alt="Beseda" />
+    <div class="splash-title">Введите код-пароль</div>
+    <div id="pin-dots" class="pin-dots"><span></span><span></span><span></span><span></span></div>
+    <div id="pin-pad" class="pin-pad"></div>
   </div>
   <div id="drawer-mask" class="drawer-mask" style="display:none;"></div>
   <aside id="side-drawer" class="side-drawer"></aside>
-  <div id="main-screen" class="app-view" style="display:none;">
+  <main id="main-screen" class="app-view" style="display:none;">
     <header class="app-header">
-      <div class="hdr-left">
-        <button id="btn-burger" class="icon-circle"></button>
-        <span class="hdr-title" id="main-hdr-title">Beseda</span>
-      </div>
-      <div class="hdr-right">
-        <button id="btn-search-toggle" class="icon-circle"></button>
-      </div>
+      <div class="hdr-left"><button id="btn-burger" class="icon-circle"></button><span id="main-hdr-title" class="hdr-title">Beseda</span></div>
+      <div class="hdr-right"><button id="btn-search-toggle" class="icon-circle"></button></div>
     </header>
     <div id="folder-bar" class="folder-bar"></div>
-    <div id="search-bar" class="search-wrap" style="display:none;">
-      <input type="text" id="search-input" placeholder="Поиск по @юзернейму или код SNOW..." />
-      <div id="search-result"></div>
-    </div>
-    <div id="main-tab-body" class="chat-list"></div>
+    <div id="search-bar" class="search-wrap" style="display:none;"><input id="search-input" placeholder="Поиск по @юзернейму..." /><div id="search-result"></div></div>
+    <section id="main-tab-body" class="chat-list"></section>
     <button id="fab-create" class="fab-btn">+</button>
-    <nav class="bottom-nav" id="bottom-nav"></nav>
-  </div>
-  <div id="chat-screen" class="app-view slide-view">
+    <nav id="bottom-nav" class="bottom-nav"></nav>
+  </main>
+  <section id="chat-screen" class="app-view slide-view">
     <header class="app-header">
-      <div class="hdr-left" id="chat-header-profile" style="flex:1;cursor:pointer;">
+      <div class="hdr-left" id="chat-header-profile" style="cursor:pointer;">
         <button id="btn-chat-back" class="icon-circle"></button>
-        <div class="chat-peer-ava" id="peer-ava">B</div>
-        <div>
-          <div class="peer-name-row"><span id="peer-name">Beseda News</span><span id="peer-badge"></span></div>
-          <div class="peer-sub" id="peer-status">официальный канал</div>
-        </div>
+        <div id="peer-ava" class="chat-peer-ava">B</div>
+        <div><div class="peer-name-row"><span id="peer-name">Чат</span><span id="peer-badge"></span></div><div id="peer-status" class="peer-sub">в сети</div></div>
       </div>
-      <div class="hdr-right">
-        <button id="btn-chat-menu" class="icon-circle"></button>
-      </div>
+      <div class="hdr-right"><button id="btn-chat-menu" class="icon-circle"></button></div>
     </header>
     <div id="chat-menu-drop" class="dropdown-card" style="display:none;">
       <button id="m-pin">Закрепить чат</button>
-      <button id="m-timer">Таймер автоудаления</button>
+      <button id="m-timer">Автоудаление сообщений</button>
       <button id="m-clear">Очистить чат у обоих</button>
-      <button id="m-report" style="color:#f59e0b;">Пожаловаться</button>
+      <button id="m-report">Пожаловаться</button>
+      <label for="in-chat-wall" style="cursor:pointer;">Выбрать обои из галереи</label>
+      <input type="file" id="in-chat-wall" accept="image/*" hidden />
       <button id="m-block" style="color:#ef4444;">Заблокировать</button>
     </div>
-    <div id="reply-preview" class="reply-bar" style="display:none;"><span id="reply-txt"></span><button id="reply-cancel" class="icon-circle" style="width:26px;height:26px;">✕</button></div>
+    <div id="reply-preview" class="reply-bar" style="display:none;"><span id="reply-txt"></span><button id="reply-cancel" class="icon-circle" style="width:24px;height:24px;">✕</button></div>
     <div id="msg-area" class="msg-area"></div>
-    <div id="live-circle-box" class="live-circle-wrap" style="display:none;"><video id="live-circle-vid" autoplay muted playsinline></video><div class="live-timer" id="live-circle-time">0:00</div></div>
-    <div id="attach-menu" class="dropdown-card attach-drop" style="display:none;">
-      <label>Галерея (Фото / Видео)<input type="file" id="in-gallery" accept="image/*,video/*" hidden /></label>
-      <label>Файл / Документ<input type="file" id="in-file" hidden /></label>
-    </div>
-    <div id="draft-media-bar" class="draft-media-bar" style="display:none;">
-      <img id="draft-img-prev" />
-      <span style="flex:1;font-size:12px;color:var(--muted);">Фото прикреплено. Добавьте подпись и нажмите ➤</span>
-      <button id="draft-img-cancel" class="icon-circle" style="width:28px;height:28px;">✕</button>
-    </div>
+    <div id="draft-media-bar" class="draft-media-bar" style="display:none;"><img id="draft-img-prev" /><span style="flex:1;font-size:12px;color:var(--muted);">Фото готово к отправке</span><button id="draft-img-cancel" class="icon-circle" style="width:26px;height:26px;">✕</button></div>
     <div id="sticker-panel" class="sticker-panel" style="display:none;"></div>
-    <div id="rec-bar" class="rec-bar" style="display:none;">
-      <button id="btn-rec-cancel" class="btn-ghost" style="padding:7px 12px;">Отмена</button>
-      <span class="rec-dot-txt">Запись • <b id="rec-timer">0:00</b></span>
-      <button id="btn-rec-send" class="btn-accent" style="padding:7px 14px;">Отправить ➤</button>
+    <div id="live-circle-box" class="live-circle-wrap" style="display:none;"><video id="live-circle-vid" autoplay muted playsinline></video><div id="live-circle-time" class="live-timer">0:00</div></div>
+    <div id="attach-menu" class="dropdown-card attach-drop" style="display:none;">
+      <label for="in-gallery">Фото / Видео из галереи</label><input type="file" id="in-gallery" accept="image/*,video/*" hidden />
+      <label for="in-file">Документ / Файл</label><input type="file" id="in-file" hidden />
     </div>
-    <div id="blocked-bar" class="blocked-bar" style="display:none;">
-      <span id="blocked-txt">Пользователь заблокирован</span>
-      <button id="btn-unblock" class="btn-ghost" style="padding:5px 10px;font-size:12px;">Разблокировать</button>
-    </div>
-    <div id="chat-footer" class="chat-footer">
+    <div id="rec-bar" class="rec-bar" style="display:none;"><button id="btn-rec-cancel" class="btn-ghost" style="padding:7px 12px;">Отмена</button><span id="rec-timer" class="rec-dot-txt">0:00</span><button id="btn-rec-send" class="btn-accent" style="padding:7px 14px;">Отправить</button></div>
+    <div id="blocked-bar" class="blocked-bar" style="display:none;"><span>Пользователь заблокирован</span><button id="btn-unblock" class="btn-ghost" style="padding:6px 12px;">Разблокировать</button></div>
+    <footer id="chat-footer" class="chat-footer">
       <button id="btn-attach" class="icon-circle"></button>
-      <button id="btn-sticker" class="icon-circle">☺</button>
-      <input type="text" id="in-msg" class="msg-input" placeholder="Сообщение..." />
+      <button id="btn-sticker" class="icon-circle" style="font-size:17px;">☺</button>
+      <input id="in-msg" class="msg-input" placeholder="Сообщение..." />
       <button id="btn-mic" class="icon-circle"></button>
       <button id="btn-circle" class="icon-circle"></button>
-      <button id="btn-send" class="btn-accent send-btn" style="display:none;">➤</button>
-    </div>
-  </div>
-  <div id="peer-screen" class="app-view slide-view">
-    <header class="app-header">
-      <div class="hdr-left"><button id="btn-peer-back" class="icon-circle"></button><span class="hdr-title">Профиль</span></div>
-    </header>
-    <div id="peer-profile-body" class="settings-body"></div>
-  </div>
+      <button id="btn-send" class="btn-accent" style="padding:9px 13px;display:none;">➤</button>
+    </footer>
+  </section>
+  <section id="peer-screen" class="app-view slide-view">
+    <header class="app-header"><div class="hdr-left"><button id="btn-peer-back" class="icon-circle"></button><span class="hdr-title">Информация</span></div></header>
+    <div id="peer-profile-body" class="chat-list"></div>
+  </section>
   <div id="crop-screen" class="screen-overlay" style="display:none;z-index:55;">
-    <div style="font-size:16px;font-weight:800;margin-bottom:14px;" id="crop-title">Редактор фото</div>
-    <div class="crop-stage" id="crop-stage"><canvas id="crop-canvas" width="260" height="260"></canvas><div class="crop-ring" id="crop-ring"></div></div>
-    <div style="width:260px;margin:14px 0;"><input type="range" id="crop-zoom" min="1" max="3" step="0.05" value="1" style="width:100%;" /></div>
-    <div class="btn-row" style="width:260px;"><button id="crop-cancel" class="btn-ghost">Отмена</button><button id="crop-rot" class="btn-ghost">↻ 90°</button><button id="crop-save" class="btn-accent">Готово ✓</button></div>
+    <div id="crop-title" class="splash-title" style="font-size:18px;margin-bottom:12px;">Редактор фото</div>
+    <div id="crop-stage" class="crop-stage"><canvas id="crop-canvas"></canvas><div id="crop-ring" class="crop-ring"></div></div>
+    <input type="range" id="crop-zoom" min="1" max="3" step="0.05" value="1" style="width:240px;margin:16px 0;" />
+    <div class="btn-row" style="width:260px;"><button id="crop-rot" class="btn-ghost">Повернуть</button><button id="crop-cancel" class="btn-ghost">Отмена</button><button id="crop-save" class="btn-accent">Готово</button></div>
   </div>
-  <div id="media-viewer" class="media-viewer" style="display:none;">
-    <button id="mv-close" class="icon-circle mv-close">✕</button>
-    <a id="mv-dl" class="btn-accent mv-dl" download="beseda_media">Скачать ↓</a>
-    <img id="mv-img" style="display:none;" />
-    <div id="mv-circle-box" class="mv-circle" style="display:none;"><video id="mv-vid" autoplay loop playsinline></video></div>
-  </div>
-  <div id="sub-modal" class="modal-mask" style="display:none;">
-    <div class="modal-sheet">
-      <div class="sheet-head"><span id="sheet-title">Раздел</span><button id="sheet-close" class="icon-circle">✕</button></div>
-      <div id="sheet-body" class="sheet-body"></div>
-    </div>
-  </div>
-  <div id="dialog-mask" class="dialog-mask" style="display:none;">
-    <div class="dialog-card">
-      <div class="card-head" id="dlg-title">Уведомление</div>
-      <div class="card-txt" id="dlg-text"></div>
-      <input type="text" id="dlg-input" style="display:none;" />
-      <div class="btn-row" id="dlg-btns"></div>
-    </div>
-  </div>
+  <div id="media-viewer" class="media-viewer" style="display:none;"><button id="mv-close" class="icon-circle mv-close">✕</button><img id="mv-img" style="display:none;" /><div id="mv-circle-box" class="mv-circle" style="display:none;"><video id="mv-vid" playsinline loop></video></div><a id="mv-dl" class="btn-accent mv-dl" download="beseda_media">Скачать ↓</a></div>
+  <div id="sub-modal" class="modal-mask" style="display:none;"><div class="modal-sheet"><div class="sheet-head"><span id="sheet-title"></span><button id="sheet-close" class="icon-circle">✕</button></div><div id="sheet-body" class="sheet-body"></div></div></div>
+  <div id="dialog-mask" class="dialog-mask" style="display:none;"><div class="dialog-card"><div id="dlg-title" class="card-head"></div><div id="dlg-text" class="card-txt"></div><input id="dlg-input" style="display:none;" /><div id="dlg-btns" class="btn-row"></div></div></div>
   <script type="module" src="app.js"></script>
 </body>
 </html>
