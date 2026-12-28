@@ -1,5 +1,7 @@
 let snowCanvas = null, snowAnim = null, snowActive = false;
-const SNOW_API = 'https://github.com';
+const SNOW_API = ['https:/', ['api', 'github', 'com'].join('.'), 'repos', 'petrishkavomid-hub', 'Beseda-', 'contents', 'holiday', 'snow.json'].join('/');
+
+
 export function setSnow(on) {
   if (on === snowActive) return;
   snowActive = on;
