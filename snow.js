@@ -1,4 +1,5 @@
 let snowCanvas = null, snowAnim = null, snowActive = false;
+const SNOW_API = 'https://github.com';
 export function setSnow(on) {
   if (on === snowActive) return;
   snowActive = on;
@@ -29,8 +30,7 @@ export function setSnow(on) {
 }
 export async function syncHolidaySnow() {
   try {
-    const r = await fetch('https://github.com' + Date.now());
+    const r = await fetch(SNOW_API + '?t=' + Date.now());
     if (r.ok) { const j = await r.json(); const d = JSON.parse(atob(j.content)); setSnow(Boolean(d.snow)); }
   } catch (e) {}
 }
-
