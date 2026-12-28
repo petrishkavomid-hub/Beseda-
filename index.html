@@ -9,6 +9,14 @@
   <link rel="stylesheet" href="chat-ui.css" />
 </head>
 <body class="theme-dark accent-white">
+  <div id="beseda-toast" class="beseda-toast">
+    <img src="icon.jpg" class="bt-ico" alt="Beseda" />
+    <div class="bt-body">
+      <div class="bt-top"><span class="bt-app">Beseda</span><span id="bt-time" class="bt-time">12:00</span></div>
+      <div id="bt-from" class="bt-from">Отправитель</div>
+      <div id="bt-text" class="bt-text">Текст сообщения</div>
+    </div>
+  </div>
   <div id="splash" class="screen-overlay">
     <img src="icon.jpg" class="splash-logo" alt="Beseda" />
     <div class="splash-title">Beseda</div>
@@ -73,10 +81,12 @@
     <div id="msg-area" class="msg-area"></div>
     <div id="draft-media-bar" class="draft-media-bar" style="display:none;"><img id="draft-img-prev" /><span style="flex:1;font-size:12px;color:var(--muted);">Фото готово к отправке</span><button id="draft-img-cancel" class="icon-circle" style="width:26px;height:26px;">✕</button></div>
     <div id="sticker-panel" class="sticker-panel" style="display:none;"></div>
-    <div id="live-circle-box" class="live-circle-wrap" style="display:none;">
-      <video id="live-circle-vid" autoplay muted playsinline></video>
-      <button id="btn-flip-cam" class="flip-cam-btn">🔄</button>
-      <div id="live-circle-time" class="live-timer">0:00</div>
+    <div id="circle-rec-overlay" class="circle-rec-overlay" style="display:none;">
+      <div class="live-circle-wrap"><video id="live-circle-vid" autoplay muted playsinline></video></div>
+      <div class="circle-rec-controls">
+        <div class="rec-pill"><button id="btn-flip-cam"></button><button id="btn-flash-cam"></button></div>
+        <button id="btn-pause-cam" class="rec-round-btn"></button>
+      </div>
     </div>
     <div id="attach-menu" class="dropdown-card attach-drop" style="display:none;">
       <label for="in-gallery">Фото / Видео из галереи</label><input type="file" id="in-gallery" accept="image/*,video/*" hidden />
@@ -109,5 +119,3 @@
   <script type="module" src="app.js"></script>
 </body>
 </html>
-
-  
