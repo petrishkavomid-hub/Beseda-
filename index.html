@@ -17,7 +17,11 @@
     <div id="upd-card" class="card-box" style="display:none;">
       <div class="card-head">Доступно обновление <span id="upd-ver"></span></div>
       <div id="upd-notes" class="card-txt"></div>
-      <div class="btn-row"><button id="btn-upd-now" class="btn-accent">Скачать APK</button><button id="btn-upd-skip" class="btn-ghost">Позже</button></div>
+      <div id="upd-prog-box" style="display:none;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:5px;"><span>Загрузка пакета...</span><span id="upd-pct">0%</span></div>
+        <div class="loader-bar" style="width:100%;margin:0;"><div id="upd-fill" class="loader-fill"></div></div>
+      </div>
+      <div class="btn-row" id="upd-btns"><button id="btn-upd-now" class="btn-accent">Обновить</button><button id="btn-upd-skip" class="btn-ghost">Позже</button></div>
     </div>
     <div id="auth-card" class="card-box" style="display:none;">
       <div class="tab-switch"><button id="t-login" class="active">Вход</button><button id="t-reg">Регистрация</button></div>
@@ -61,7 +65,7 @@
       <button id="m-timer">Автоудаление сообщений</button>
       <button id="m-clear">Очистить чат у обоих</button>
       <button id="m-report">Пожаловаться</button>
-      <label for="in-chat-wall" style="cursor:pointer;">Выбрать обои из галереи</label>
+      <label for="in-chat-wall" style="cursor:pointer;">Обои из галереи</label>
       <input type="file" id="in-chat-wall" accept="image/*" hidden />
       <button id="m-block" style="color:#ef4444;">Заблокировать</button>
     </div>
@@ -69,7 +73,11 @@
     <div id="msg-area" class="msg-area"></div>
     <div id="draft-media-bar" class="draft-media-bar" style="display:none;"><img id="draft-img-prev" /><span style="flex:1;font-size:12px;color:var(--muted);">Фото готово к отправке</span><button id="draft-img-cancel" class="icon-circle" style="width:26px;height:26px;">✕</button></div>
     <div id="sticker-panel" class="sticker-panel" style="display:none;"></div>
-    <div id="live-circle-box" class="live-circle-wrap" style="display:none;"><video id="live-circle-vid" autoplay muted playsinline></video><div id="live-circle-time" class="live-timer">0:00</div></div>
+    <div id="live-circle-box" class="live-circle-wrap" style="display:none;">
+      <video id="live-circle-vid" autoplay muted playsinline></video>
+      <button id="btn-flip-cam" class="flip-cam-btn">🔄</button>
+      <div id="live-circle-time" class="live-timer">0:00</div>
+    </div>
     <div id="attach-menu" class="dropdown-card attach-drop" style="display:none;">
       <label for="in-gallery">Фото / Видео из галереи</label><input type="file" id="in-gallery" accept="image/*,video/*" hidden />
       <label for="in-file">Документ / Файл</label><input type="file" id="in-file" hidden />
@@ -101,3 +109,5 @@
   <script type="module" src="app.js"></script>
 </body>
 </html>
+
+  
