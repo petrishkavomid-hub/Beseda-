@@ -1,6 +1,7 @@
 import { CREATOR_USER, ICONS, openSheet, showDialog } from './settings.js';
 import { FB_URL, findUserCloud, pushCloudPacket } from './cloud.js';
 export const MOD_LEVELS = { 1: 'Стажёр', 2: 'Модератор', 3: 'Старший модератор' };
+let selectedModLvl = 1;
 export function getModLevel(u) {
   if (!u) return 0;
   if (u.username === CREATOR_USER || u.role === 'creator') return 4;
@@ -26,12 +27,8 @@ async function fetchAdminData() {
   } catch (e) {}
   return res;
 }
-export async function syncTicketCloud(ticket) {
-  try { await fetch(FB_URL + '/support_tickets/' + ticket.id + '.json', { method: 'PUT', body: JSON.stringify(ticket) }); } catch (e) {}
-}
-export async function syncReportCloud(rep) {
-  try { await fetch(FB_URL + '/admin_reports/' + rep.id + '.json', { method: 'PUT', body: JSON.stringify(rep) }); } catch (e) {}
-}
+export async function syncTicketCloud(ticket) { try { await fetch(FB_URL + '/support_tickets/' + ticket.id + '.json', { method: 'PUT', body: JSON.stringify(ticket) }); } catch (e) {} }
+export async function syncReportCloud(rep) { try { await fetch(FB_URL + '/admin_reports/' + rep.id + '.json', { method: 'PUT', body: JSON.stringify(rep) }); } catch (e) {} }
 export async function openAdminHub(me, db, saveDB, onReplyTicket) {
   const lvl = getModLevel(me);
   if (lvl < 1) return;
@@ -39,6 +36,8 @@ export async function openAdminHub(me, db, saveDB, onReplyTicket) {
   const data = await fetchAdminData();
   const rR = await fetch(FB_URL + '/admin_reports.json?t=' + Date.now()).catch(() => null);
   if (rR && rR.ok) { const rObj = await rR.json(); if (rObj) data.reports = Object.values(rObj).filter(Boolean).reverse(); }
+  const seenLogId = Number(localStorage.getItem('beseda_logs_seen') || 0);
+  const newLogsCnt = data.logs.filter(l => l.id > seenLogId).length;
   const card = (id, ic, title, sub, cnt = 0) => '<div class="adm-hub-card" id="' + id + '"><div class="adm-hub-ic">' + ic + '</div><div style="flex:1;"><div style="font-size:14px;font-weight:800;">' + title + '</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">' + sub + '</div></div>' + (cnt > 0 ? '<span class="count-pill">' + cnt + '</span>' : '<small style="color:var(--muted);">›</small>') + '</div>';
   openSheet(lvl === 4 ? 'Панель Создателя' : 'Модерация • ' + MOD_LEVELS[lvl],
     '<div class="adm-lvl-pill">Ваш уровень доступа: <b>' + (lvl === 4 ? 'Создатель (Полный)' : 'Уровень ' + lvl + ' — ' + MOD_LEVELS[lvl]) + '</b></div>' +
@@ -46,32 +45,33 @@ export async function openAdminHub(me, db, saveDB, onReplyTicket) {
     (lvl >= 2 ? card('hub-users', ICONS.user, 'Пользователи и санкции', 'Временный мут, размут, бан и стили') : '') +
     card('hub-tickets', ICONS.help, 'Обращения в поддержку', 'Ответы пользователям в реальном времени', data.tickets.length) +
     card('hub-reports', ICONS.info, 'Жалобы', 'Проверка нарушений в чатах', data.reports.length) +
-    card('hub-logs', ICONS.slid, 'Логи модерации', 'Все действия команды в реальном времени', data.logs.length)
+    card('hub-logs', ICONS.slid, 'Логи модерации', 'Все действия команды в реальном времени', newLogsCnt)
   );
   if (document.getElementById('hub-mods')) document.getElementById('hub-mods').onclick = () => openModsSection(me, db, saveDB, onReplyTicket);
   if (document.getElementById('hub-users')) document.getElementById('hub-users').onclick = () => openUsersSection(me, db, saveDB, onReplyTicket);
   document.getElementById('hub-tickets').onclick = () => openTicketsSection(me, db, saveDB, data.tickets, onReplyTicket);
   document.getElementById('hub-reports').onclick = () => openReportsSection(me, db, saveDB, data.reports, onReplyTicket);
-  document.getElementById('hub-logs').onclick = () => openLogsSection(me, db, saveDB, data.logs, onReplyTicket);
+  document.getElementById('hub-logs').onclick = () => { if (data.logs[0]) localStorage.setItem('beseda_logs_seen', String(data.logs[0].id)); openLogsSection(me, db, saveDB, data.logs, onReplyTicket); };
 }
 async function openModsSection(me, db, saveDB, onReplyTicket) {
   const lvl = getModLevel(me), data = await fetchAdminData();
-  const listHTML = data.mods.map(m => '<div class="mod-card"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + m.name + ' (@' + m.username + ')</b><span class="moder-badge" style="margin:0;">Ур. ' + (m.modLevel || 2) + ' • ' + (MOD_LEVELS[m.modLevel || 2]) + '</span></div><small>Назначил: @' + (m.modBy || CREATOR_USER) + (m.modDate ? ' • ' + m.modDate : '') + '</small>' + (lvl === 4 || (lvl === 3 && (m.modLevel || 2) === 1) ? '<button class="btn-ghost" data-unmod="' + m.username + '" style="padding:6px;color:#ef4444;margin-top:4px;">Снять права модератора</button>' : '') + '</div>').join('') || '<small style="color:var(--muted);">Назначенных модераторов пока нет</small>';
+  const btnCls = l => (selectedModLvl === l ? 'btn-accent' : 'btn-ghost');
+  const listHTML = data.mods.map(m => '<div class="mod-card"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + m.name + ' (@' + m.username + ')</b><span class="moder-badge blue-mod" style="margin:0;">Ур. ' + (m.modLevel || 2) + ' • ' + (MOD_LEVELS[m.modLevel || 2]) + '</span></div><small>Назначил: @' + (m.modBy || CREATOR_USER) + (m.modDate ? ' • ' + m.modDate : '') + '</small>' + (lvl === 4 || (lvl === 3 && (m.modLevel || 2) === 1) ? '<button class="btn-ghost" data-unmod="' + m.username + '" style="padding:6px;color:#ef4444;margin-top:4px;">Снять права модератора</button>' : '') + '</div>').join('') || '<small style="color:var(--muted);">Назначенных модераторов пока нет</small>';
   openSheet('Модераторы', '<button class="btn-ghost" id="adm-back" style="width:100%;margin-bottom:8px;">‹ Назад в меню</button>' +
     '<div class="mod-card"><b>Назначить модератора</b><input id="mod-un" placeholder="Введите @юзернейм" />' +
-    '<div class="btn-row" style="margin-top:6px;"><button class="btn-ghost" data-setlvl="1">1: Стажёр</button>' + (lvl === 4 ? '<button class="btn-ghost" data-setlvl="2">2: Модер</button><button class="btn-accent" data-setlvl="3">3: Старший</button>' : '') + '</div>' +
+    '<div class="btn-row" style="margin-top:6px;"><button class="' + btnCls(1) + '" data-setlvl="1">1: Стажёр</button>' + (lvl === 4 ? '<button class="' + btnCls(2) + '" data-setlvl="2">2: Модер</button><button class="' + btnCls(3) + '" data-setlvl="3">3: Старший</button>' : '') + '</div>' +
     '<small style="margin-top:4px;">1 — Тикеты/жалобы • 2 — Мут/размут • 3 — Бан/стажёры</small></div>' +
     '<div style="font-weight:800;font-size:13px;margin:6px 0;">Действующие модераторы (' + data.mods.length + ')</div>' + listHTML
   );
   document.getElementById('adm-back').onclick = () => openAdminHub(me, db, saveDB, onReplyTicket);
   document.querySelectorAll('[data-setlvl]').forEach(b => b.onclick = async () => {
+    selectedModLvl = Number(b.dataset.setlvl);
     const un = document.getElementById('mod-un').value.trim().toLowerCase().replace(/^@+/, '');
     const u = await findUserCloud(un, db, saveDB);
     if (!u || u.username === CREATOR_USER) return showDialog({ title: 'Ошибка', text: 'Пользователь @' + un + ' не найден в базе.' });
-    const newLvl = Number(b.dataset.setlvl);
-    u.role = 'moder'; u.modLevel = newLvl; u.modBy = me.username; u.modDate = new Date().toLocaleDateString('ru-RU');
+    u.role = 'moder'; u.modLevel = selectedModLvl; u.modBy = me.username; u.modDate = new Date().toLocaleDateString('ru-RU');
     await fetch(FB_URL + '/users/' + u.username + '.json', { method: 'PUT', body: JSON.stringify(u) });
-    await pushAdminLog(me, 'Назначил @' + u.username + ' на уровень ' + newLvl + ' (' + MOD_LEVELS[newLvl] + ')');
+    await pushAdminLog(me, 'Назначил @' + u.username + ' на уровень ' + selectedModLvl + ' (' + MOD_LEVELS[selectedModLvl] + ')');
     openModsSection(me, db, saveDB, onReplyTicket);
   });
   document.querySelectorAll('[data-unmod]').forEach(b => b.onclick = async () => {
@@ -86,7 +86,7 @@ async function openUsersSection(me, db, saveDB, onReplyTicket) {
   const lvl = getModLevel(me);
   openSheet('Пользователи и санкции', '<button class="btn-ghost" id="adm-back" style="width:100%;margin-bottom:8px;">‹ Назад в меню</button>' +
     '<div class="mod-card"><b>Управление пользователем</b><input id="usr-un" placeholder="Введите @юзернейм" />' +
-    '<div class="btn-row" style="margin-top:6px;"><button class="btn-accent" id="usr-mute">Мут (время)</button><button class="btn-ghost" id="usr-unmute">Размут</button></div>' +
+    '<div class="btn-row" style="margin-top:6px;"><button class="btn-ghost" id="usr-mute">Мут (время)</button><button class="btn-ghost" id="usr-unmute">Размут</button></div>' +
     (lvl >= 3 ? '<div class="btn-row" style="margin-top:6px;"><button class="btn-ghost" id="usr-ban" style="color:#ef4444;">Бан / Разбан</button>' + (lvl === 4 ? '<button class="btn-ghost" id="usr-styles">Выдать стили</button>' : '') + '</div>' : '') +
     '</div>'
   );
