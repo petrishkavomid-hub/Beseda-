@@ -1,5 +1,5 @@
-:root { --bg: #000000 !important; --glass: rgba(0, 0, 0, 0.88) !important; --card: #050507 !important; --card2: #0c0c10 !important; --line: rgba(255, 255, 255, 0.05) !important; }
-body.theme-light { --bg: #f2f2f7 !important; --glass: rgba(255, 255, 255, 0.88) !important; --card: #ffffff !important; --card2: #e5e5ea !important; --line: rgba(0, 0, 0, 0.06) !important; }
+:root { --bg: #000000 !important; --glass: rgba(0, 0, 0, 0.9) !important; --card: #030304 !important; --card2: #0a0a0d !important; --line: rgba(255, 255, 255, 0.05) !important; }
+body.theme-light { --bg: #f2f2f7 !important; --glass: rgba(255, 255, 255, 0.9) !important; --card: #ffffff !important; --card2: #e5e5ea !important; --line: rgba(0, 0, 0, 0.06) !important; }
 @keyframes spin3d { 0% { transform: perspective(160px) rotateY(0deg); } 100% { transform: perspective(160px) rotateY(360deg); } }
 @keyframes stkBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
 @keyframes stkWave { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(12deg); } }
@@ -13,10 +13,12 @@ body.theme-light { --bg: #f2f2f7 !important; --glass: rgba(255, 255, 255, 0.88) 
 .stk-pop { animation: stkPop 1.3s ease-in-out infinite; }
 .creator-3d-icon { animation: spin3d 3.2s linear infinite !important; }
 .msg-bubble.circle-msg { background: transparent !important; border: none !important; padding: 2px !important; box-shadow: none !important; }
-.dl-chip { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; padding: 4px 10px; border-radius: 10px; background: rgba(128, 128, 128, 0.22); color: inherit; text-decoration: none; font-size: 10px; font-weight: 800; }
+.dl-chip { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; padding: 4px 10px; border-radius: 10px; background: rgba(128, 128, 128, 0.22); color: inherit; border: none; font-size: 10px; font-weight: 800; cursor: pointer; }
 .draft-media-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--card); border-top: 1px solid var(--line); }
 .draft-media-bar img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
-.sticker-panel { max-height: 220px; overflow-y: auto; background: var(--card); border-top: 1px solid var(--line); padding: 10px; }
+.sticker-panel { max-height: 245px; overflow-y: auto; background: var(--card); border-top: 1px solid var(--line); padding: 8px 10px 12px; }
+.emoji-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.em-btn { min-width: 34px; height: 34px; border-radius: 10px; background: var(--card2); border: none; font-size: 19px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .sticker-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .stk-cell { background: var(--card2); border: none; border-radius: 14px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); }
 .stk-ico { font-size: 24px; line-height: 1.1; }
@@ -30,3 +32,5 @@ body.theme-light { --bg: #f2f2f7 !important; --glass: rgba(255, 255, 255, 0.88) 
 .chat-footer .msg-input { padding: 9px 12px !important; font-size: 14px !important; }
 .online-dot { color: #22c55e; font-weight: 700; }
 .priv-box { padding: 24px 16px; text-align: center; color: var(--muted); font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.drawer-acc-list { background: #000000 !important; border-bottom: 1px solid var(--line); }
+.copy-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 10px; background: var(--card2); border: none; color: var(--text); font-size: 11px; font-weight: 700; margin-left: 6px; vertical-align: middle; }
