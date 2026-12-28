@@ -8,6 +8,11 @@ export const LANGS = {
   de: { name: 'Deutsch', chats: 'Chats', contacts: 'Kontakte', settings: 'Einstellungen', profile: 'Profil', fav: 'Gespeichert', ask: 'Frage stellen', lang: 'Sprache', sound: 'App-Töne', soundOn: 'Aktiviert', soundOff: 'Aus', about: 'Über Beseda', out: 'Abmelden', msg: 'Nachricht...', accName: 'Kontoname', bio: 'Über mich', addBio: 'Info hinzufügen', cov: 'Titelbild', covSet: 'Festgelegt', covPick: 'Bild wählen', theme: 'Design', themeL: 'Hell', themeD: 'Dunkel AMOLED', style: 'Akzentstil', wall: 'Chat-Hintergrund', pin: 'PIN-Code', pinOn: 'Aktiv', pinOff: 'Aus', perms: 'Berechtigungen', edit: 'Bearbeiten', photoVid: 'Foto / Video', online: 'online', allChats: 'Alle Chats', dm: 'Privat', grp: 'Gruppen & Kanäle', searchPh: 'Nach @Benutzername suchen...' }
 };
 export const t = k => (LANGS[localStorage.getItem('beseda_lang') || 'ru'] || LANGS.ru)[k] || LANGS.ru[k] || k;
+export function copyUsername(un) {
+  const tag = '@' + un.replace(/^@+/, '');
+  try { navigator.clipboard.writeText(tag); } catch (e) {}
+  showDialog({ title: 'Скопировано', text: tag + ' скопирован в буфер обмена.' });
+}
 export const ICONS = {
   shield: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/></svg>',
   user: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>',
@@ -46,6 +51,7 @@ export function openPhotoCropper(file, wide = false) {
     document.getElementById('crop-save').onclick = () => { scr.style.display = 'none'; resolve(cv.toDataURL('image/jpeg', 0.88)); };
   });
 }
+
 export async function pickAvatarMedia(targetObj, onDone) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,video/*';
   inp.onchange = async e => {
@@ -94,11 +100,13 @@ export function openSheet(title, html) {
 export function renderProfileTab(container, me, onSave, onGoSettings) {
   const covStyle = me.cover ? 'background-image:url(\'' + me.cover + '\')' : 'background:linear-gradient(135deg,#050507,#27090c)';
   const safeBio = (me.bio && me.bio !== 'Error') ? me.bio : '';
-  container.innerHTML = '<div class="settings-body"><div class="profile-hero-covered"><div class="cover-banner" style="' + covStyle + '"><button class="cover-edit-btn" id="prof-cov-btn">' + t('cov') + '</button></div><div class="prof-ava" id="prof-ava-tap">' + renderAvaMedia(me) + '</div><div style="font-size:20px;font-weight:800;cursor:pointer;" id="prof-name-tap">' + me.name + getBadgeHTML(me) + '</div><div style="font-size:12px;color:var(--muted);margin-top:3px;">@' + me.username + ' • <span class="online-dot">' + t('online') + '</span></div></div><div class="peer-actions-grid" style="grid-template-columns:repeat(3,1fr);"><button class="peer-act-card" id="prof-ava-btn">' + ICONS.user + '<span>' + t('photoVid') + '</span></button><button class="peer-act-card" id="prof-edit-btn">' + ICONS.edit + '<span>' + t('edit') + '</span></button><button class="peer-act-card" id="prof-set-btn">' + ICONS.slid + '<span>' + t('settings') + '</span></button></div><div class="set-group"><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>' + t('bio') + '</small><span>' + (safeBio || t('addBio')) + '</span></div><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>Username</small><span>@' + me.username + '</span></div></div></div>';
+  container.innerHTML = '<div class="settings-body"><div class="profile-hero-covered"><div class="cover-banner" style="' + covStyle + '"><button class="cover-edit-btn" id="prof-cov-btn">' + t('cov') + '</button></div><div class="prof-ava" id="prof-ava-tap">' + renderAvaMedia(me) + '</div><div style="font-size:20px;font-weight:800;cursor:pointer;" id="prof-name-tap">' + me.name + getBadgeHTML(me) + '</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">@' + me.username + '<button class="copy-pill" id="prof-copy-top">Копировать</button> • <span class="online-dot">' + t('online') + '</span></div></div><div class="peer-actions-grid" style="grid-template-columns:repeat(3,1fr);"><button class="peer-act-card" id="prof-ava-btn">' + ICONS.user + '<span>' + t('photoVid') + '</span></button><button class="peer-act-card" id="prof-edit-btn">' + ICONS.edit + '<span>' + t('edit') + '</span></button><button class="peer-act-card" id="prof-set-btn">' + ICONS.slid + '<span>' + t('settings') + '</span></button></div><div class="set-group"><div class="set-row" id="prof-bio-row" style="cursor:pointer;"><div class="set-row-left"><div class="set-row-text"><small style="color:var(--muted);font-size:11px;">' + t('bio') + '</small><b style="margin-top:2px;">' + (safeBio || t('addBio')) + '</b></div></div><div class="set-row-icon" style="margin-right:0;">' + ICONS.edit + '</div></div><div class="set-row" id="prof-copy-row" style="cursor:pointer;"><div class="set-row-left"><div class="set-row-text"><small style="color:var(--muted);font-size:11px;">Username</small><b style="margin-top:2px;">@' + me.username + '</b></div></div><small>Копировать</small></div></div></div>';
   const refresh = () => { onSave(); renderProfileTab(container, me, onSave, onGoSettings); };
   document.getElementById('prof-cov-btn').onclick = () => pickCoverImage(me, refresh);
   ['prof-ava-tap', 'prof-ava-btn'].forEach(id => document.getElementById(id).onclick = () => pickAvatarMedia(me, refresh));
   document.getElementById('prof-name-tap').onclick = async () => { const n = await showDialog({ title: t('accName'), input: true, defVal: me.name, confirmText: 'OK', cancelText: '✕' }); if (n && n.length >= 2) { me.name = n; refresh(); } };
+  document.getElementById('prof-bio-row').onclick = async () => { const b = await showDialog({ title: t('bio'), input: true, defVal: safeBio, confirmText: 'OK', cancelText: '✕' }); if (b !== null) { me.bio = b; refresh(); } };
+  ['prof-copy-top', 'prof-copy-row'].forEach(id => document.getElementById(id).onclick = () => copyUsername(me.username));
   document.getElementById('prof-edit-btn').onclick = async () => {
     const n = await showDialog({ title: t('accName'), input: true, defVal: me.name, confirmText: 'Далее', cancelText: '✕' });
     if (n && n.length >= 2) me.name = n;
@@ -133,7 +141,7 @@ export function renderSettingsTab(container, me, db, onSave, onOpenAdmin, onOpen
       row('set-perms-row', ICONS.slid, t('perms'), 'Zero-Trace • Camera • Mic') +
       row('set-support-row', ICONS.help, t('ask'), 'Beseda Support') +
       row('set-lang-row', ICONS.info, t('lang'), curLang.name) +
-      row('set-about-row', ICONS.info, t('about'), 'v1.0.8') +
+      row('set-about-row', ICONS.info, t('about'), 'v1.0.9') +
       row('set-sound-row', ICONS.slid, t('sound'), isSoundOn() ? t('soundOn') : t('soundOff')) +
       row('logout-row', ICONS.out, t('out'), '@' + me.username, '') +
     '</div></div>';
