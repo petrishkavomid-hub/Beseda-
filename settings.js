@@ -46,7 +46,6 @@ export function openPhotoCropper(file, wide = false) {
     document.getElementById('crop-save').onclick = () => { scr.style.display = 'none'; resolve(cv.toDataURL('image/jpeg', 0.88)); };
   });
 }
-
 export async function pickAvatarMedia(targetObj, onDone) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,video/*';
   inp.onchange = async e => {
@@ -93,9 +92,9 @@ export function openSheet(title, html) {
   document.getElementById('sub-modal').style.display = 'flex';
 }
 export function renderProfileTab(container, me, onSave, onGoSettings) {
-  const covStyle = me.cover ? 'background-image:url(\'' + me.cover + '\')' : 'background:linear-gradient(135deg,#09090b,#27090c)';
+  const covStyle = me.cover ? 'background-image:url(\'' + me.cover + '\')' : 'background:linear-gradient(135deg,#050507,#27090c)';
   const safeBio = (me.bio && me.bio !== 'Error') ? me.bio : '';
-  container.innerHTML = '<div class="settings-body"><div class="profile-hero-covered"><div class="cover-banner" style="' + covStyle + '"><button class="cover-edit-btn" id="prof-cov-btn">' + t('cov') + '</button></div><div class="prof-ava" id="prof-ava-tap">' + renderAvaMedia(me) + '</div><div style="font-size:20px;font-weight:800;cursor:pointer;" id="prof-name-tap">' + me.name + getBadgeHTML(me) + '</div><div style="font-size:12px;color:var(--muted);margin-top:3px;">@' + me.username + ' • ' + t('online') + '</div></div><div class="peer-actions-grid" style="grid-template-columns:repeat(3,1fr);"><button class="peer-act-card" id="prof-ava-btn">' + ICONS.user + '<span>' + t('photoVid') + '</span></button><button class="peer-act-card" id="prof-edit-btn">' + ICONS.edit + '<span>' + t('edit') + '</span></button><button class="peer-act-card" id="prof-set-btn">' + ICONS.slid + '<span>' + t('settings') + '</span></button></div><div class="set-group"><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>' + t('bio') + '</small><span>' + (safeBio || t('addBio')) + '</span></div><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>Username</small><span>@' + me.username + '</span></div></div></div>';
+  container.innerHTML = '<div class="settings-body"><div class="profile-hero-covered"><div class="cover-banner" style="' + covStyle + '"><button class="cover-edit-btn" id="prof-cov-btn">' + t('cov') + '</button></div><div class="prof-ava" id="prof-ava-tap">' + renderAvaMedia(me) + '</div><div style="font-size:20px;font-weight:800;cursor:pointer;" id="prof-name-tap">' + me.name + getBadgeHTML(me) + '</div><div style="font-size:12px;color:var(--muted);margin-top:3px;">@' + me.username + ' • <span class="online-dot">' + t('online') + '</span></div></div><div class="peer-actions-grid" style="grid-template-columns:repeat(3,1fr);"><button class="peer-act-card" id="prof-ava-btn">' + ICONS.user + '<span>' + t('photoVid') + '</span></button><button class="peer-act-card" id="prof-edit-btn">' + ICONS.edit + '<span>' + t('edit') + '</span></button><button class="peer-act-card" id="prof-set-btn">' + ICONS.slid + '<span>' + t('settings') + '</span></button></div><div class="set-group"><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>' + t('bio') + '</small><span>' + (safeBio || t('addBio')) + '</span></div><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>Username</small><span>@' + me.username + '</span></div></div></div>';
   const refresh = () => { onSave(); renderProfileTab(container, me, onSave, onGoSettings); };
   document.getElementById('prof-cov-btn').onclick = () => pickCoverImage(me, refresh);
   ['prof-ava-tap', 'prof-ava-btn'].forEach(id => document.getElementById(id).onclick = () => pickAvatarMedia(me, refresh));
@@ -122,6 +121,7 @@ export function renderSettingsTab(container, me, db, onSave, onOpenAdmin, onOpen
       row('edit-name-row', ICONS.user, t('accName'), me.name) +
       row('edit-bio-row', ICONS.edit, t('bio'), safeBio || t('addBio')) +
       row('edit-cov-row', ICONS.user, t('cov'), me.cover ? t('covSet') : t('covPick')) +
+      row('toggle-priv-row', ICONS.lock, 'Закрытый профиль', me.priv ? 'Включён (данные скрыты от чужих)' : 'Выключен (открыт всем)') +
       row('toggle-theme-row', ICONS.moon, t('theme'), me.theme === 'light' ? t('themeL') : t('themeD')) +
       '<div class="set-row" style="border-bottom:none;padding-bottom:2px;"><div class="set-row-left"><div class="set-row-icon">' + ICONS.slid + '</div><div class="set-row-text"><b>' + t('style') + '</b></div></div></div>' +
       '<div class="mono-pills" id="color-dots"></div>' +
@@ -133,10 +133,11 @@ export function renderSettingsTab(container, me, db, onSave, onOpenAdmin, onOpen
       row('set-perms-row', ICONS.slid, t('perms'), 'Zero-Trace • Camera • Mic') +
       row('set-support-row', ICONS.help, t('ask'), 'Beseda Support') +
       row('set-lang-row', ICONS.info, t('lang'), curLang.name) +
-      row('set-about-row', ICONS.info, t('about'), 'v1.0.7') +
+      row('set-about-row', ICONS.info, t('about'), 'v1.0.8') +
       row('set-sound-row', ICONS.slid, t('sound'), isSoundOn() ? t('soundOn') : t('soundOff')) +
       row('logout-row', ICONS.out, t('out'), '@' + me.username, '') +
     '</div></div>';
+
   const styles = [{ id: 'white', name: 'Монохром', free: true }, { id: 'red', name: 'Рубин', free: false }, { id: 'green', name: 'Изумруд', free: false }, { id: 'gold', name: 'Янтарь', free: false }];
   const walls = [{ id: 'none', css: '#000000' }, { id: 'grad1', css: 'linear-gradient(160deg,#09090b,#1c1917)' }, { id: 'grad2', css: 'linear-gradient(160deg,#090d16,#172554)' }, { id: 'grad3', css: 'linear-gradient(160deg,#180909,#450a0a)' }];
   const refresh = () => { onSave(); renderSettingsTab(container, me, db, onSave, onOpenAdmin, onOpenSupport, onRefreshNav); };
@@ -147,6 +148,7 @@ export function renderSettingsTab(container, me, db, onSave, onOpenAdmin, onOpen
   document.getElementById('edit-name-row').onclick = async () => { const n = await showDialog({ title: t('accName'), input: true, defVal: me.name, confirmText: 'OK', cancelText: '✕' }); if (n && n.length >= 2) { me.name = n; refresh(); } };
   document.getElementById('edit-bio-row').onclick = async () => { const b = await showDialog({ title: t('bio'), input: true, defVal: safeBio, confirmText: 'OK', cancelText: '✕' }); if (b !== null) { me.bio = b; refresh(); } };
   document.getElementById('edit-cov-row').onclick = () => pickCoverImage(me, refresh);
+  document.getElementById('toggle-priv-row').onclick = () => { me.priv = !me.priv; refresh(); };
   document.getElementById('toggle-theme-row').onclick = () => { me.theme = me.theme === 'light' ? 'dark' : 'light'; refresh(); };
   document.getElementById('set-pin-row').onclick = async () => { if (me.pin) { if (await showDialog({ title: t('pin'), text: 'Отключить PIN?', confirmText: 'OK', cancelText: '✕' })) { me.pin = ''; refresh(); } } else { const p = await showDialog({ title: t('pin'), text: '4 цифры:', input: true, placeholder: '0000', confirmText: 'OK', cancelText: '✕' }); if (p && /^\d{4}$/.test(p)) { me.pin = p; refresh(); } } };
   document.getElementById('set-perms-row').onclick = () => openSheet(t('perms'), '<div class="mod-card"><b>Zero-Trace Privacy</b><small>Аватарки, обложки и личные фото хранятся только на вашем устройстве и никогда не попадают на сторонние серверы.</small></div>');
