@@ -1,3 +1,5 @@
+:root { --bg: #000000 !important; --glass: rgba(0, 0, 0, 0.88) !important; --card: #050507 !important; --card2: #0c0c10 !important; --line: rgba(255, 255, 255, 0.05) !important; }
+body.theme-light { --bg: #f2f2f7 !important; --glass: rgba(255, 255, 255, 0.88) !important; --card: #ffffff !important; --card2: #e5e5ea !important; --line: rgba(0, 0, 0, 0.06) !important; }
 @keyframes spin3d { 0% { transform: perspective(160px) rotateY(0deg); } 100% { transform: perspective(160px) rotateY(360deg); } }
 @keyframes stkBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
 @keyframes stkWave { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(12deg); } }
@@ -26,3 +28,5 @@
 .chat-footer { padding: 7px 8px !important; gap: 5px !important; }
 .chat-footer .icon-circle { width: 34px !important; height: 34px !important; }
 .chat-footer .msg-input { padding: 9px 12px !important; font-size: 14px !important; }
+.online-dot { color: #22c55e; font-weight: 700; }
+.priv-box { padding: 24px 16px; text-align: center; color: var(--muted); font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
