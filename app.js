@@ -1,11 +1,12 @@
 import { CREATOR_USER, ICONS, t, getBadgeHTML, renderAvaMedia, pickAvatarMedia, renderProfileTab, renderSettingsTab, openAdminPanel, openSheet, showDialog } from './settings.js';
-import { checkAppUpdate, syncProfileCloud, findUserCloud, pushCloudPacket, pollCloudInbox } from './cloud.js';
+import { checkAppUpdate, syncProfileCloud, findUserCloud, formatPeerStatus, pushCloudPacket, pollCloudInbox, initNativeNotifyChannel } from './cloud.js';
 import { openFullMedia, openMessageActions, startMediaRecord, finishMediaRecord } from './media.js';
 import { openCreateMenu, openChannelOrGroupProfile } from './channels.js';
 import { renderStickerPicker } from './stickers.js';
 import { playTone } from './sound.js';
 import { syncHolidaySnow } from './snow.js';
-const APP_VER = '1.0.7', DEV_PASS = 'beseda777';
+const APP_VER = '1.0.8', DEV_PASS = 'beseda777';
+const APK_DL_URL = ['https:/', 'github.com', 'petrishkavomid-hub', 'Beseda-', 'releases', 'latest', 'download', 'Beseda.apk'].join('/');
 const SVG = {
   burger: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="15" y2="17"/></svg>',
   back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
@@ -43,7 +44,7 @@ async function boot() {
     st.textContent = 'Доступна версия v' + upd.version;
     document.getElementById('upd-ver').textContent = 'v' + upd.version; document.getElementById('upd-notes').textContent = upd.notes || '';
     document.getElementById('upd-card').style.display = 'block';
-    document.getElementById('btn-upd-now').onclick = () => window.open('https://github.com', '_system');
+    document.getElementById('btn-upd-now').onclick = () => window.open(APK_DL_URL, '_system');
     document.getElementById('btn-upd-skip').onclick = () => { document.getElementById('upd-card').style.display = 'none'; checkSession(); };
     return;
   }
@@ -86,12 +87,12 @@ document.getElementById('btn-auth').onclick = async () => {
   if (authMode === 'reg') {
     if (existing) { err.textContent = 'Этот @юзернейм уже занят'; return; }
     const isDev = uname === CREATOR_USER, dispName = document.getElementById('in-name').value.trim() || (isDev ? 'Derek Stealth' : uname);
-    me = { username: uname, name: dispName, pass, role: isDev ? 'creator' : 'user', theme: 'dark', accent: isDev ? 'red' : 'white', wall: 'none', bio: '', pin: '', banned: false, unlockedColors: isDev ? ['red','green','gold'] : [] };
+    me = { username: uname, name: dispName, pass, role: isDev ? 'creator' : 'user', theme: 'dark', accent: isDev ? 'red' : 'white', wall: 'none', bio: '', pin: '', priv: false, banned: false, unlockedColors: isDev ? ['red','green','gold'] : [] };
     db.users[uname] = me; db.chats['fav_' + uname] = { id: 'fav_' + uname, title: 'Избранное', bio: 'Личные заметки и файлы', isFav: true, msgs: [] };
     saveDB();
   } else {
     if (uname === CREATOR_USER && !existing) {
-      me = { username: CREATOR_USER, name: 'Derek Stealth', pass: DEV_PASS, role: 'creator', theme: 'dark', accent: 'red', wall: 'none', bio: '', pin: '', banned: false, unlockedColors: ['red','green','gold'] };
+      me = { username: CREATOR_USER, name: 'Derek Stealth', pass: DEV_PASS, role: 'creator', theme: 'dark', accent: 'red', wall: 'none', bio: '', pin: '', priv: false, banned: false, unlockedColors: ['red','green','gold'] };
       db.users[uname] = me; db.chats['fav_' + uname] = { id: 'fav_' + uname, title: 'Избранное', bio: 'Личные заметки и файлы', isFav: true, msgs: [] }; saveDB();
     } else if (!existing || (existing.pass && existing.pass !== pass)) { err.textContent = 'Неверный @юзернейм или пароль'; return; }
     else { me = existing; if (me.banned) { err.textContent = 'Аккаунт заблокирован модерацией'; return; } }
@@ -102,15 +103,14 @@ document.getElementById('btn-auth').onclick = async () => {
 function applyAppearance() { document.body.className = (me.theme === 'light' ? 'theme-light' : 'theme-dark') + ' accent-' + (me.accent || 'white'); }
 async function openMain() {
   applyAppearance(); document.getElementById('splash').style.display = 'none'; document.getElementById('main-screen').style.display = 'flex';
-  try { if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) await window.Capacitor.Plugins.LocalNotifications.requestPermissions(); else if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+  await initNativeNotifyChannel();
   renderFolders(); renderBottomNav(); switchNav('chats'); syncProfileCloud(me); syncHolidaySnow();
 }
-
 function openDrawer() {
   const dr = document.getElementById('side-drawer'), isCreator = me.username === CREATOR_USER || me.role === 'creator', isModer = me.role === 'moder';
   const admCnt = ((db.tickets || []).filter(t => !t.closed).length) + ((db.reports || []).length);
   const admBadge = admCnt > 0 ? '<span class="count-pill">' + admCnt + '</span>' : '';
-  const covBg = me.cover ? 'background-image:url(\'' + me.cover + '\')' : 'background:linear-gradient(135deg,#09090b,#27090c)';
+  const covBg = me.cover ? 'background-image:url(\'' + me.cover + '\')' : 'background:linear-gradient(135deg,#050507,#27090c)';
   const accsHTML = savedAccounts.map(un => { const u = db.users[un]; return u ? '<div class="drawer-item" style="padding:8px 10px;" data-sw="' + un + '"><div class="ava-circle" style="width:32px;height:32px;font-size:13px;">' + renderAvaMedia(u) + '</div><span style="flex:1;">' + u.name + (un === me.username ? ' ✓' : '') + '</span></div>' : ''; }).join('');
   dr.innerHTML = '<div class="drawer-top" style="' + covBg + '"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div class="ava-circle" id="dr-ava-tap" style="width:58px;height:58px;font-size:22px;cursor:pointer;">' + renderAvaMedia(me) + '</div><button id="dr-acc-toggle" class="icon-circle">' + (drawerAccOpen ? '▲' : '▼') + '</button></div><div style="font-size:16px;font-weight:800;cursor:pointer;" id="dr-name-tap">' + me.name + getBadgeHTML(me) + '</div><div style="font-size:12px;color:#d4d4d8;margin-top:2px;">@' + me.username + '</div></div>' + (drawerAccOpen ? '<div class="drawer-acc-list">' + accsHTML + '<div class="drawer-item" id="dr-add-acc" style="padding:8px 10px;color:var(--accent);">+ Добавить аккаунт / Твинк</div></div>' : '') + ((isCreator || isModer) ? '<div class="drawer-item" id="dr-admin">' + ICONS.shield + '<span>' + (isCreator ? 'Панель Создателя' : 'Панель модерации') + '</span>' + admBadge + '</div>' : '') + '<div class="drawer-item" id="dr-prof">' + ICONS.user + '<span>' + t('profile') + '</span></div><div class="drawer-item" id="dr-fav">' + ICONS.edit + '<span>' + t('fav') + '</span></div><div class="drawer-item" id="dr-set">' + ICONS.slid + '<span>' + t('settings') + '</span></div><div class="drawer-item" id="dr-sup">' + ICONS.help + '<span>' + t('ask') + '</span></div>';
   document.getElementById('dr-ava-tap').onclick = () => pickAvatarMedia(me, () => { saveDB(); openDrawer(); renderChatList(); });
@@ -150,7 +150,7 @@ function switchNav(tab) {
   else if (tab === 'contacts') {
     title.textContent = t('contacts');
     const peers = Object.values(db.users).filter(u => u.username !== me.username);
-    body.innerHTML = peers.map(u => '<div class="chat-row" data-un="' + u.username + '"><div class="ava-circle">' + renderAvaMedia(u) + '</div><div class="chat-meta"><div class="chat-title">' + u.name + getBadgeHTML(u) + '</div><div class="chat-preview">@' + u.username + '</div></div></div>').join('') || '<div style="padding:20px;color:var(--muted);text-align:center;">' + t('searchPh') + '</div>';
+    body.innerHTML = peers.map(u => '<div class="chat-row" data-un="' + u.username + '"><div class="ava-circle">' + renderAvaMedia(u) + '</div><div class="chat-meta"><div class="chat-title">' + u.name + getBadgeHTML(u) + '</div><div class="chat-preview">' + formatPeerStatus(u) + '</div></div></div>').join('') || '<div style="padding:20px;color:var(--muted);text-align:center;">' + t('searchPh') + '</div>';
     body.querySelectorAll('[data-un]').forEach(r => r.onclick = () => startDirectChat(r.dataset.un));
   } else if (tab === 'settings') { title.textContent = t('settings'); renderSettingsTab(body, me, db, () => { saveDB(); applyAppearance(); }, () => openAdminPanel(me, db, saveDB, nowTime, sendTicketReply), openSupportChat, () => { renderFolders(); renderBottomNav(); switchNav('settings'); }); }
   else if (tab === 'profile') { title.textContent = t('profile'); renderProfileTab(body, me, () => { saveDB(); applyAppearance(); }, () => switchNav('settings')); }
@@ -192,10 +192,10 @@ document.getElementById('search-input').oninput = async e => {
   const found = await findUserCloud(q, db, saveDB);
   if (!found || found.username === me.username) { res.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:4px;">Пользователь @' + q + ' не найден</div>'; return; }
   res.innerHTML = ''; const row = document.createElement('div'); row.className = 'chat-row';
-  row.innerHTML = '<div class="ava-circle">' + renderAvaMedia(found) + '</div><div class="chat-meta"><div class="chat-title">' + found.name + getBadgeHTML(found) + '</div><div class="chat-preview">@' + found.username + '</div></div>';
+  row.innerHTML = '<div class="ava-circle">' + renderAvaMedia(found) + '</div><div class="chat-meta"><div class="chat-title">' + found.name + getBadgeHTML(found) + '</div><div class="chat-preview">' + formatPeerStatus(found) + '</div></div>';
   row.onclick = () => { document.getElementById('search-bar').style.display = 'none'; startDirectChat(found.username); }; res.appendChild(row);
 };
-function openChat(cid) {
+async function openChat(cid) {
   activeChatId = cid; const c = db.chats[cid], area = document.getElementById('msg-area');
   c.unread = 0; area.style.background = me.theme === 'light' ? '#f4f4f6' : (wallsMap[me.wall] || '#000000');
   let title = c.isFav ? t('fav') : c.title, badge = '', sub = t('online'), ava = c.isNews ? '<img src="icon.jpg"/>' : c.isFav ? '★' : renderAvaMedia(c, (title || 'B')[0]), peerUn = null;
@@ -204,8 +204,8 @@ function openChat(cid) {
   else if (c.isFav) sub = 'личные заметки';
   else if (c.members) {
     peerUn = c.members.find(u => u !== me.username);
-    const peer = db.users[peerUn];
-    if (peer) { title = peer.name; badge = getBadgeHTML(peer); sub = '@' + peer.username + ' • ' + t('online'); ava = renderAvaMedia(peer); }
+    const peer = await findUserCloud(peerUn, db, saveDB) || db.users[peerUn];
+    if (peer) { title = peer.name; badge = getBadgeHTML(peer); sub = formatPeerStatus(peer); ava = renderAvaMedia(peer); }
     if (peerUn) pushCloudPacket(peerUn, { type: 'read', cid });
   }
   document.getElementById('peer-name').textContent = title; document.getElementById('peer-badge').innerHTML = badge;
@@ -220,6 +220,7 @@ function openChat(cid) {
   document.getElementById('chat-footer').style.display = canPost ? 'flex' : 'none';
   saveDB(); renderChatList(); renderMessages(); document.getElementById('chat-screen').classList.add('open');
 }
+
 function renderMessages() {
   const c = db.chats[activeChatId], area = document.getElementById('msg-area'); area.innerHTML = '';
   const now = Date.now(); c.msgs = c.msgs.filter(m => !m.exp || m.exp > now);
@@ -277,7 +278,7 @@ document.getElementById('m-report').onclick = async () => { document.getElementB
 function toggleBlockPeer() { const c = db.chats[activeChatId]; if (!c || !c.members) return; const peerUn = c.members.find(u => u !== me.username); if (!peerUn) return; db.blocked = db.blocked || []; const idx = db.blocked.indexOf(peerUn); if (idx >= 0) db.blocked.splice(idx, 1); else db.blocked.push(peerUn); saveDB(); openChat(activeChatId); }
 document.getElementById('m-block').onclick = () => { document.getElementById('chat-menu-drop').style.display = 'none'; toggleBlockPeer(); };
 document.getElementById('btn-unblock').onclick = toggleBlockPeer;
-document.getElementById('chat-header-profile').onclick = e => { if (e.target.closest('#btn-chat-back')) return; const c = db.chats[activeChatId]; if (c.isNews || c.type === 'channel' || c.type === 'group') { openChannelOrGroupProfile(c, me, db, saveDB, () => { openChat(c.id); renderChatList(); }, delId => { delete db.chats[delId]; saveDB(); document.getElementById('peer-screen').classList.remove('open'); document.getElementById('chat-screen').classList.remove('open'); renderChatList(); }); return; } const body = document.getElementById('peer-profile-body'); let title = c.title, uname = c.username || 'beseda', bio = c.bio || 'Описание не указано', ava = c.isFav ? '★' : (title || 'B')[0], badge = '', cov = ''; if (c.members) { const peer = db.users[c.members.find(u => u !== me.username)]; if (peer) { title = peer.name; uname = peer.username; bio = (peer.bio && peer.bio !== 'Error') ? peer.bio : 'Пользователь Beseda'; ava = renderAvaMedia(peer); badge = getBadgeHTML(peer); cov = peer.cover || ''; } } const covStyle = cov ? 'background-image:url(\'' + cov + '\')' : 'background:linear-gradient(135deg,#09090b,#27272a)'; body.innerHTML = '<div class="profile-hero-covered"><div class="cover-banner" style="' + covStyle + '"></div><div class="peer-hero-ava">' + ava + '</div><div style="font-size:19px;font-weight:800;">' + title + badge + '</div><div style="font-size:12px;color:var(--muted);margin-top:3px;">@' + uname + '</div></div><div class="set-group"><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>О себе</small><span>' + bio + '</span></div><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>Имя пользователя</small><span>@' + uname + '</span></div></div>'; document.getElementById('peer-screen').classList.add('open'); };
+document.getElementById('chat-header-profile').onclick = async e => { if (e.target.closest('#btn-chat-back')) return; const c = db.chats[activeChatId]; if (c.isNews || c.type === 'channel' || c.type === 'group') { openChannelOrGroupProfile(c, me, db, saveDB, () => { openChat(c.id); renderChatList(); }, delId => { delete db.chats[delId]; saveDB(); document.getElementById('peer-screen').classList.remove('open'); document.getElementById('chat-screen').classList.remove('open'); renderChatList(); }); return; } const body = document.getElementById('peer-profile-body'); let title = c.title, uname = c.username || 'beseda', bio = c.bio || 'Описание не указано', ava = c.isFav ? '★' : (title || 'B')[0], badge = '', cov = '', isPriv = false, stTxt = ''; if (c.members) { const peerUn = c.members.find(u => u !== me.username); const peer = await findUserCloud(peerUn, db, saveDB) || db.users[peerUn]; if (peer) { title = peer.name; uname = peer.username; bio = (peer.bio && peer.bio !== 'Error') ? peer.bio : 'Пользователь Beseda'; ava = renderAvaMedia(peer); badge = getBadgeHTML(peer); cov = peer.cover || ''; isPriv = Boolean(peer.priv); stTxt = formatPeerStatus(peer); } } const covStyle = cov ? 'background-image:url(\'' + cov + '\')' : 'background:linear-gradient(135deg,#050507,#27272a)'; body.innerHTML = '<div class="profile-hero-covered"><div class="cover-banner" style="' + covStyle + '"></div><div class="peer-hero-ava">' + (isPriv ? '🔒' : ava) + '</div><div style="font-size:19px;font-weight:800;">' + title + badge + '</div><div style="font-size:12px;color:var(--muted);margin-top:3px;">@' + uname + (isPriv ? '' : ' • ' + stTxt) + '</div></div>' + (isPriv ? '<div class="set-group"><div class="priv-box">' + ICONS.lock + '<b>Закрытый профиль</b><span>Пользователь скрыл личную информацию и статус активности</span></div></div>' : '<div class="set-group"><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>О себе</small><span>' + bio + '</span></div><div class="set-row" style="flex-direction:column;align-items:flex-start;gap:4px;"><small>Username</small><span>@' + uname + '</span></div></div>'); document.getElementById('peer-screen').classList.add('open'); };
 function openSupportChat() { const sid = 'sup_' + me.username; if (!db.chats[sid]) db.chats[sid] = { id: sid, title: 'Поддержка Beseda', bio: 'Официальная служба поддержки Beseda.', username: 'beseda_support', isSupport: true, msgs: [{ id: 1, from: CREATOR_USER, text: 'Здравствуйте! Напишите ваш вопрос — он сразу поступит в панель модерации и Создателю.', time: nowTime(), usersReact: {} }] }; saveDB(); openChat(sid); }
 document.getElementById('sheet-close').onclick = () => document.getElementById('sub-modal').style.display = 'none';
 let touchX = 0; document.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
