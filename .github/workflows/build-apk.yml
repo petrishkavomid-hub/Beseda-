@@ -22,6 +22,7 @@ jobs:
           npm install @capacitor/local-notifications@^6.0.0
           mkdir -p www
           cp index.html style.css chat-ui.css settings.js cloud.js media.js channels.js stickers.js sound.js snow.js manifest.json app.js icon.jpg version.json www/
+          if [ -f "icon_ny.png" ]; then cp icon_ny.png www/icon.jpg; fi
       - name: Build Android APK
         run: |
           npx cap init "Beseda" "com.derekstealth.beseda" --web-dir=www
@@ -30,7 +31,8 @@ jobs:
           python3 -c '
           import os
           from PIL import Image
-          src = Image.open("icon.jpg").convert("RGBA").resize((512, 512), Image.LANCZOS)
+          ico_file = "icon_ny.png" if os.path.exists("icon_ny.png") else "icon.jpg"
+          src = Image.open(ico_file).convert("RGBA").resize((512, 512), Image.LANCZOS)
           fg = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
           fg.paste(src.resize((350, 350), Image.LANCZOS), (81, 81))
           for d in ["mipmap-mdpi","mipmap-hdpi","mipmap-xhdpi","mipmap-xxhdpi","mipmap-xxxhdpi"]:
@@ -42,7 +44,7 @@ jobs:
           cat << 'EOF' > android/app/src/main/res/values/ic_launcher_background.xml
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-            <color name="ic_launcher_background">#141414</color>
+            <color name="ic_launcher_background">#000000</color>
           </resources>
           EOF
           sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" /><uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /><uses-permission android:name="android.permission.POST_NOTIFICATIONS" /><uses-permission android:name="android.permission.VIBRATE" /><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /><application android:usesCleartextTraffic="true"|' android/app/src/main/AndroidManifest.xml
